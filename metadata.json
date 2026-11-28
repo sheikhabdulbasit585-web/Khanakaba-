@@ -1,0 +1,6 @@
+{
+  "name": "ISLAMIC CONTENT FEATURES",
+  "description": "ISLAMIC CONTENT FEATURES - The Ultimate Islamic Platform with Live 24/7 Streams, Holy Quran, Prayer Times, Qibla Compass, Zakat Calculator, and AI Islamic Assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

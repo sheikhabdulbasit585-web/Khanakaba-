@@ -1,0 +1,69 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --islamic-bg: #ffffff;
+  --islamic-card: #ffffff;
+  --islamic-text: #1a0507;
+  --islamic-green: #dc2626;
+  --islamic-emerald: #b91c1c;
+  --islamic-gold: #ef4444;
+  --islamic-gold-light: #f87171;
+  --islamic-border: rgba(220, 38, 38, 0.2);
+  --islamic-text-scale: 1rem;
+}
+
+.dark {
+  --islamic-bg: #0f0203;
+  --islamic-card: #180507;
+  --islamic-text: #fef2f2;
+  --islamic-border: rgba(239, 68, 68, 0.3);
+}
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: var(--islamic-text-scale);
+    @apply bg-white text-slate-900 antialiased selection:bg-red-600 selection:text-white dark:bg-[#0f0203] dark:text-red-50;
+  }
+  .font-arabic {
+    font-family: 'Amiri', serif;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #fef2f2;
+}
+::-webkit-scrollbar-thumb {
+  background: #dc2626;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b91c1c;
+}
+
+@keyframes pulse-slow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+.animate-pulse-slow {
+  animation: pulse-slow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.glass-card {
+  background: #ffffff;
+  border: 1px solid rgba(220, 38, 38, 0.16);
+  box-shadow: 0 15px 35px -10px rgba(220, 38, 38, 0.08);
+}
+
+.gold-gradient-text, .red-gradient-text {
+  background: linear-gradient(135deg, #b91c1c 0%, #dc2626 50%, #991b1b 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}

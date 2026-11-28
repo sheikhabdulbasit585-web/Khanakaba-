@@ -1,0 +1,21 @@
+{
+  "name": "Noor-e-Kaaba - Islamic Platform",
+  "short_name": "Noor-e-Kaaba",
+  "description": "Holy Quran, Ziyarat, Prayer Times, Duas, and Islamic Learning Platform",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#047857",
+  "icons": [
+    {
+      "src": "https://images.unsplash.com/photo-1565552495039-570e267c7612?auto=format&fit=crop&q=80&w=192",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    },
+    {
+      "src": "https://images.unsplash.com/photo-1565552495039-570e267c7612?auto=format&fit=crop&q=80&w=512",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
