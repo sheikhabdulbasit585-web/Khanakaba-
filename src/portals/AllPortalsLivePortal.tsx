@@ -5,7 +5,7 @@ import {
   Globe, CheckCircle2, Copy, Check, ExternalLink, Search, Sparkles, 
   Share2, Shield, Radio, BookOpen, Clock, Disc, Download, Video, 
   MapPin, Bot, Moon, Calculator, Trophy, Building2, ShieldCheck, Heart, 
-  ArrowRight, Filter, Info, Laptop, Smartphone
+  ArrowRight, Filter, Info, Laptop, Smartphone, Book
 } from 'lucide-react';
 
 interface AllPortalsLivePortalProps {
@@ -39,18 +39,6 @@ export const AllPortalsLivePortal: React.FC<AllPortalsLivePortalProps> = ({
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://khana-kaba.app';
 
   const portals: PortalMetadata[] = [
-    {
-      id: 'intro-gate',
-      nameEn: 'Website Introduction Gate',
-      nameUr: 'ویب سائٹ تعارفی گیٹ',
-      nameAr: 'بوابة الدخول الرسمية للموقع',
-      category: 'system',
-      categoryLabel: 'Sanctuary Entry',
-      icon: <Sparkles className="w-5 h-5 text-amber-400" />,
-      description: 'The official landing gateway welcoming visitors with sacred visual ambiance and language selection.',
-      features: ['Landing Gateway', 'Trilingual Switcher', 'Direct Navigation'],
-      isFeatured: true
-    },
     {
       id: 'home',
       nameEn: 'Main Islamic Home Portal',
@@ -203,15 +191,16 @@ export const AllPortalsLivePortal: React.FC<AllPortalsLivePortalProps> = ({
       features: ['Card Generator', 'Ayah Typography', 'HD Image Export'],
     },
     {
-      id: 'ai-dream',
-      nameEn: 'AI Dream Interpreter',
-      nameUr: 'اسلامی تعبیرِ خواب (اے آئی)',
-      nameAr: 'تفسير الرؤى والأحلام الشرعي',
-      category: 'ai-tools',
-      categoryLabel: 'AI & Tools',
-      icon: <Moon className="w-5 h-5 text-violet-400" />,
-      description: 'Interpret dreams according to classical Sunni scholar principles, Quranic metaphors, and Ibn Sirin references.',
-      features: ['Ibn Sirin Principles', 'Islamic Metaphors', 'Spiritual Guidance'],
+      id: 'islamic-knowledge-hub',
+      nameEn: 'Islamic Knowledge Hub Infinite Expansion',
+      nameUr: 'اسلامی نالج ہب انفینائٹ ایکسپینشن',
+      nameAr: 'موسوعة المعرفة الإسلامية الشاملة',
+      category: 'knowledge',
+      categoryLabel: 'Education & Knowledge',
+      icon: <Book className="w-5 h-5 text-amber-400" />,
+      description: 'Comprehensive Islamic education portal featuring infinite scrolling articles, AI learning assistant, study plans, and personal library.',
+      features: ['Infinite Scroll Articles', 'AI Study Assistant', 'CMS Authoring', 'Personal Library'],
+      isFeatured: true
     },
     {
       id: 'zakat',
@@ -404,9 +393,9 @@ export const AllPortalsLivePortal: React.FC<AllPortalsLivePortalProps> = ({
     },
     {
       id: 'about',
-      nameEn: 'About KHANA KABA Platform',
-      nameUr: 'خانہ کعبہ پلیٹ فارم کے بارے میں',
-      nameAr: 'عن منصة الكعبة المشرفة',
+      nameEn: 'About PROJECT TAGDEED Platform',
+      nameUr: 'پروجیکٹ تجدید پلیٹ فارم کے بارے میں',
+      nameAr: 'عن منصة PROJECT TAGDEED',
       category: 'system',
       categoryLabel: 'Platform Services',
       icon: <Info className="w-5 h-5 text-indigo-400" />,
@@ -484,7 +473,7 @@ export const AllPortalsLivePortal: React.FC<AllPortalsLivePortalProps> = ({
 
   const handleShareDomain = () => {
     const shareData = {
-      title: 'KHANA KABA & MADINAH MUNAWWARAH Official Portal',
+      title: 'PROJECT TAGDEED Official Portal',
       text: 'Explore 40+ authentic live Islamic portals, 24/7 Live Kaaba and Madinah streams, Holy Quran, Hisnul Muslim, and downloads.',
       url: origin
     };
@@ -552,7 +541,7 @@ export const AllPortalsLivePortal: React.FC<AllPortalsLivePortalProps> = ({
               جميع البوابات تعمل بشكل كامل ومباشر عبر الرابط الرسمي للموقع
             </p>
             <p className="text-sm sm:text-base text-slate-300 max-w-4xl leading-relaxed">
-              Every single portal on KHANA KABA & MADINAH MUNAWWARAH is active, deep-linkable, and immediately accessible via direct domain URLs. Click any portal to launch it live or copy its permanent shareable domain link.
+              Every single portal on PROJECT TAGDEED is active, deep-linkable, and immediately accessible via direct domain URLs. Click any portal to launch it live or copy its permanent shareable domain link.
             </p>
           </div>
 
@@ -756,12 +745,6 @@ export const AllPortalsLivePortal: React.FC<AllPortalsLivePortalProps> = ({
             className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider"
           >
             Go to Home Directory
-          </button>
-          <button
-            onClick={() => handleNavigate('intro-gate')}
-            className="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs uppercase tracking-wider border border-amber-500/30"
-          >
-            Visit Introduction Gate
           </button>
         </div>
       </section>

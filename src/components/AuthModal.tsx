@@ -58,7 +58,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLogin }
             ك
           </div>
           <h3 className="text-2xl font-bold text-white">
-            {isSignUp ? 'Create Account' : 'Sign In to KHANA KABA'}
+            {isSignUp ? 'Create Account' : 'Sign In to ISLAM IS ONE'}
           </h3>
           <p className="text-xs text-slate-400">
             Access your saved Quran bookmarks, reflections, and content studio.

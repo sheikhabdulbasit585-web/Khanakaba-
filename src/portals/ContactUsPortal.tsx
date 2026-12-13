@@ -25,15 +25,22 @@ export const ContactUsPortal: React.FC = () => {
         {/* Contact Info Cards */}
         <div className="lg:col-span-5 space-y-6">
           <div className="bg-slate-900 border border-amber-500/30 p-8 rounded-3xl space-y-6 shadow-xl">
-            <h3 className="text-lg font-bold text-white border-b border-zinc-800 pb-4">Official Email Configuration</h3>
+            <h3 className="text-lg font-bold text-white border-b border-zinc-800 pb-4">Official Admin Contact</h3>
             <div className="space-y-4 text-xs">
               <div>
                 <p className="text-slate-400 font-medium">Primary Administrator Email</p>
                 <a href={`mailto:${targetEmail}`} className="text-amber-400 font-bold hover:underline text-sm">{targetEmail}</a>
               </div>
               <div>
-                <p className="text-slate-400 font-medium">Support & Notifications</p>
-                <a href={`mailto:${targetEmail}`} className="text-amber-400 font-bold hover:underline">{targetEmail}</a>
+                <p className="text-slate-400 font-medium">WhatsApp Admin Support (03036954232)</p>
+                <a 
+                  href="https://wa.me/923036954232" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold mt-1 shadow-md transition-all"
+                >
+                  <span>💬 Chat on WhatsApp: 03036954232</span>
+                </a>
               </div>
             </div>
             <p className="text-[10px] text-slate-500 italic pt-2">

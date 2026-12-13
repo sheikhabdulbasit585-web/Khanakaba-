@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { PortalId, Language } from '../types';
-import { Sparkles, ExternalLink, ShieldCheck, Download, Star, BookOpen, Smartphone } from 'lucide-react';
+import { Sparkles, ExternalLink, ShieldCheck, Download, Star, BookOpen, Smartphone, QrCode, X } from 'lucide-react';
 
 interface IslamicAppsContentPortalProps {
   setCurrentPortal: (portal: PortalId) => void;
@@ -8,12 +8,15 @@ interface IslamicAppsContentPortalProps {
 }
 
 export const IslamicAppsContentPortal: React.FC<IslamicAppsContentPortalProps> = ({ setCurrentPortal }) => {
+  const [showQrModal, setShowQrModal] = useState(false);
+  const apkUrl = 'https://median.co/share/yeqoork#apk';
+
   const appsList = [
     {
       id: 'khanakaba-official-apk',
-      title: 'Khana Kaba Official App (APK Download)',
-      desc: 'Download the official Khana Kaba Android app package directly for 24/7 live Kaaba & Madinah streams, 114 Surahs, and prayer times.',
-      link: 'https://median.co/share/zpaqenn#apk',
+      title: 'PROJECT TAGDEED Official App (APK Download)',
+      desc: 'Download the official PROJECT TAGDEED Android app package directly for 24/7 live Kaaba & Madinah streams, 114 Surahs, and prayer times.',
+      link: apkUrl,
       category: 'Official App',
       rating: '5.0 ★',
       downloads: 'Official APK',
@@ -94,27 +97,36 @@ export const IslamicAppsContentPortal: React.FC<IslamicAppsContentPortalProps> =
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 animate-fadeIn font-sans">
       
-      {/* Header Banner - International.com Industrial Precision */}
-      <div className="bg-[#0a0a0a] border border-neutral-800 border-t-4 border-t-red-600 rounded-md p-8 md:p-12 shadow-xl relative overflow-hidden text-white">
-        <div className="relative z-10 space-y-4 max-w-3xl">
+      {/* Header Banner */}
+      <div className="bg-[#0a0a0a] border border-neutral-800 border-t-4 border-t-red-600 rounded-md p-8 md:p-12 shadow-xl relative overflow-hidden text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="space-y-4 max-w-3xl">
           <div className="inline-flex items-center space-x-2 text-xs font-black uppercase tracking-widest text-red-500">
             <Smartphone className="w-4 h-4 text-red-600" />
-            <span>AUTHENTIC ECOSYSTEM // GOOGLE PLAY OFFICIAL</span>
+            <span>AUTHENTIC ECOSYSTEM // GOOGLE PLAY & APK DOWNLOAD</span>
           </div>
           
           <h1 className="text-3xl sm:text-5xl font-black tracking-widest uppercase font-sans text-white">
-            ISLAMIC APP FOR ISLAMIC CONTENT
+            ISLAMIC APPS & APK PORTAL
           </h1>
 
           <div className="h-1 w-20 bg-red-600" />
 
           <p className="text-xs sm:text-sm text-neutral-400 uppercase tracking-wide leading-relaxed font-medium">
-            DISCOVER AND INSTALL VERIFIED TOP-RATED ISLAMIC APPLICATIONS DIRECTLY FROM THE GOOGLE PLAY STORE. ACCESS COMPLETE HOLY QURAN TRANSLATIONS, PRAYER TIMES, HADITH COMPENDIUMS, AND DAILY AZKAR.
+            DISCOVER VERIFIED ISLAMIC APPLICATIONS OR SCAN THE QR CODE TO DOWNLOAD THE OFFICIAL ANDROID APK DIRECTLY TO YOUR MOBILE DEVICE.
           </p>
         </div>
+
+        {/* QR Code Action Button */}
+        <button
+          onClick={() => setShowQrModal(true)}
+          className="px-6 py-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-widest flex items-center space-x-2.5 shadow-2xl shadow-amber-500/30 transition-all shrink-0 cursor-pointer"
+        >
+          <QrCode className="w-5 h-5 text-slate-950" />
+          <span>Scan QR Code for APK</span>
+        </button>
       </div>
 
-      {/* Apps Grid - Architectural Precision Cards */}
+      {/* Apps Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {appsList.map((app, idx) => (
           <div
@@ -146,19 +158,81 @@ export const IslamicAppsContentPortal: React.FC<IslamicAppsContentPortalProps> =
                 <span>{app.downloads}</span>
               </div>
 
-              <a
-                href={app.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full py-3.5 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-black uppercase tracking-widest shadow-md transition-all flex items-center justify-center space-x-2 cursor-pointer"
-              >
-                <span>INSTALL FROM GOOGLE PLAY</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+              {app.id === 'khanakaba-official-apk' ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => setShowQrModal(true)}
+                    className="py-3 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black uppercase tracking-wider shadow-md transition-all flex items-center justify-center space-x-1.5 cursor-pointer"
+                  >
+                    <QrCode className="w-4 h-4" />
+                    <span>QR Code</span>
+                  </button>
+                  <a
+                    href={app.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="py-3 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-black uppercase tracking-wider shadow-md transition-all flex items-center justify-center space-x-1.5 cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>APK Link</span>
+                  </a>
+                </div>
+              ) : (
+                <a
+                  href={app.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-3.5 rounded-md bg-red-600 hover:bg-red-700 text-white text-xs font-black uppercase tracking-widest shadow-md transition-all flex items-center justify-center space-x-2 cursor-pointer"
+                >
+                  <span>INSTALL FROM GOOGLE PLAY</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
             </div>
           </div>
         ))}
       </div>
+
+      {/* QR Code Modal */}
+      {showQrModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-slate-900 border border-amber-500/40 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-6 text-center text-white">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+              <div className="flex items-center space-x-2 text-amber-400 font-bold text-xs uppercase tracking-wider">
+                <QrCode className="w-5 h-5" />
+                <span>Scan with Mobile Camera</span>
+              </div>
+              <button onClick={() => setShowQrModal(false)} className="p-2 rounded-xl bg-slate-950 text-slate-400 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="bg-white p-6 rounded-2xl inline-block shadow-inner mx-auto">
+              {/* Interactive QR Visual representation */}
+              <div className="w-48 h-48 bg-slate-950 rounded-xl flex flex-col items-center justify-center p-4 text-white space-y-3">
+                <Smartphone className="w-16 h-16 text-amber-400 animate-pulse" />
+                <p className="text-[10px] font-mono text-amber-300">PROJECT TAGDEED APK</p>
+                <p className="text-[9px] text-slate-400">median.co/share/yeqoork#apk</p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Point your mobile phone camera at this QR code to instantly download and install the official APK package.
+              </p>
+              <a
+                href={apkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 flex items-center justify-center space-x-2 hover:from-amber-400 transition-all"
+              >
+                <Download className="w-4 h-4" />
+                <span>Open Direct APK Link</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

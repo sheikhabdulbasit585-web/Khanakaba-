@@ -1,0 +1,38 @@
+{
+  "entities": {
+    "UserProfile": {
+      "collection": "users",
+      "fields": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string" },
+        "bookmarks": { "type": "array" },
+        "favoriteDuas": { "type": "array" },
+        "lastSynced": { "type": "string" }
+      }
+    },
+    "SupportMessage": {
+      "collection": "supportMessages",
+      "fields": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string" },
+        "timestamp": { "type": "string" }
+      }
+    },
+    "QuizRecord": {
+      "collection": "quizHistory",
+      "fields": {
+        "id": { "type": "string" },
+        "user": { "type": "string" },
+        "score": { "type": "number" },
+        "total": { "type": "number" },
+        "category": { "type": "string" },
+        "date": { "type": "string" }
+      }
+    }
+  }
+}

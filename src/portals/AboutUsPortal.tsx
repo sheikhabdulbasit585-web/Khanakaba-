@@ -11,7 +11,7 @@ export const AboutUsPortal: React.FC = () => {
           <Info className="w-4 h-4 text-indigo-400" />
           <span>Our Mission & Vision</span>
         </div>
-        <h1 className="text-3xl sm:text-5xl font-extrabold text-white">About KHANA KABA</h1>
+        <h1 className="text-3xl sm:text-5xl font-extrabold text-white">About PROJECT TAGDEED</h1>
         <p className="text-sm text-slate-300">
           Bringing hearts closer to Allah through authentic Islamic resources and digital innovation.
         </p>
@@ -23,7 +23,7 @@ export const AboutUsPortal: React.FC = () => {
           <h2 className="text-xl font-bold text-white">Dedicated to Islamic Knowledge</h2>
         </div>
         <p>
-          KHANA KABA is an Islamic digital platform dedicated to sharing Islamic knowledge and making Quran recitation, daily Azkar, Islamic history and information about the Holy Cities accessible to Muslims around the world.
+          PROJECT TAGDEED is an Islamic digital platform dedicated to sharing Islamic knowledge and making Quran recitation, daily Azkar, Islamic history and information about the Holy Cities accessible to Muslims around the world.
         </p>
         <p>
           We aim to create a peaceful online environment where people can learn, listen, remember Allah and strengthen their connection with Islam.

@@ -16,6 +16,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ item, isOpen, onCl
   const [downloadProgress, setDownloadProgress] = useState<DownloadProgress | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [isCopied, setIsCopied] = useState(false);
   const [audioEl, setAudioEl] = useState<HTMLAudioElement | null>(null);
 
   if (!isOpen || !item) return null;
@@ -235,14 +236,16 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ item, isOpen, onCl
             <button
               onClick={() => {
                 if (navigator.clipboard) {
-                  navigator.clipboard.writeText(`${item.title} - Available on KHANA KAABA`);
-                  alert('Resource details copied to clipboard!');
+                  navigator.clipboard.writeText(`${item.title} - Available on ISLAM IS ONE`);
+                  setIsCopied(true);
+                  setTimeout(() => setIsCopied(false), 2500);
                 }
               }}
-              className="p-3 rounded-xl bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors text-xs font-semibold flex items-center space-x-1.5"
+              className="px-3 py-3 rounded-xl bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors text-xs font-semibold flex items-center space-x-1.5"
               title="Share"
             >
               <Share2 className="w-4 h-4" />
+              {isCopied && <span className="text-[10px] text-emerald-400 font-bold">Copied!</span>}
             </button>
 
             <button

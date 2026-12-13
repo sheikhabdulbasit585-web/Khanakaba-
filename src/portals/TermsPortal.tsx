@@ -15,7 +15,7 @@ export const TermsPortal: React.FC = () => {
 
       <div className="bg-slate-900 border border-emerald-950 rounded-3xl p-8 sm:p-12 shadow-2xl space-y-6 text-xs sm:text-sm text-slate-300 leading-relaxed">
         <h3 className="text-base font-bold text-white">1. Acceptance of Terms</h3>
-        <p>By accessing KHANA KABA, you agree to abide by these terms and use the platform for lawful Islamic educational and spiritual purposes.</p>
+        <p>By accessing PROJECT TAGDEED, you agree to abide by these terms and use the platform for lawful Islamic educational and spiritual purposes.</p>
 
         <h3 className="text-base font-bold text-white">2. Copyright and Quranic Content</h3>
         <p>All Uthmani Quranic text, audio recitations, and historical articles are curated with utmost accuracy and verified sources. Users must respect religious texts and copyrights.</p>

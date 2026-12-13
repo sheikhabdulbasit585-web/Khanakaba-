@@ -2,29 +2,27 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --islamic-bg: #ffffff;
-  --islamic-card: #ffffff;
-  --islamic-text: #1a0507;
-  --islamic-green: #dc2626;
-  --islamic-emerald: #b91c1c;
-  --islamic-gold: #ef4444;
-  --islamic-gold-light: #f87171;
-  --islamic-border: rgba(220, 38, 38, 0.2);
-  --islamic-text-scale: 1rem;
+  --islamic-bg: #030705;
+  --islamic-card: #08110c;
+  --islamic-text: #ffffff;
+  --islamic-border: rgba(212, 175, 55, 0.2);
+  --islamic-gold: #d4af37;
+  --islamic-emerald: #10b981;
 }
 
 .dark {
-  --islamic-bg: #0f0203;
-  --islamic-card: #180507;
-  --islamic-text: #fef2f2;
-  --islamic-border: rgba(239, 68, 68, 0.3);
+  --islamic-bg: #030705;
+  --islamic-card: #08110c;
+  --islamic-text: #ffffff;
+  --islamic-border: rgba(212, 175, 55, 0.2);
 }
 
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: var(--islamic-text-scale);
-    @apply bg-white text-slate-900 antialiased selection:bg-red-600 selection:text-white dark:bg-[#0f0203] dark:text-red-50;
+    background-color: #030705;
+    color: #ffffff;
+    @apply bg-[#030705] text-white antialiased selection:bg-amber-500 selection:text-black;
   }
   .font-arabic {
     font-family: 'Amiri', serif;
@@ -37,33 +35,79 @@
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #fef2f2;
+  background: #020504;
 }
 ::-webkit-scrollbar-thumb {
-  background: #dc2626;
+  background: #112218;
   border-radius: 4px;
+  border: 1px solid rgba(212, 175, 55, 0.2);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #b91c1c;
+  background: #1b3826;
 }
 
 @keyframes pulse-slow {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.7; }
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(0.98); }
 }
 
 .animate-pulse-slow {
-  animation: pulse-slow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  animation: pulse-slow 4s ease-in-out infinite;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .glass-card {
-  background: #ffffff;
-  border: 1px solid rgba(220, 38, 38, 0.16);
-  box-shadow: 0 15px 35px -10px rgba(220, 38, 38, 0.08);
+  background: linear-gradient(145deg, rgba(8, 20, 14, 0.95) 0%, rgba(3, 10, 7, 0.98) 100%);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
-.gold-gradient-text, .red-gradient-text {
-  background: linear-gradient(135deg, #b91c1c 0%, #dc2626 50%, #991b1b 100%);
+.glow-effect {
+  position: relative;
+}
+.glow-effect::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  background: radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.3), transparent 70%);
+  border-radius: inherit;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.glow-effect:hover::after {
+  opacity: 1;
+}
+
+.gold-gradient-text {
+  background: linear-gradient(135deg, #fef08a 0%, #d4af37 50%, #b45309 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
+
+.pro-lock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #34d399;
+  font-family: monospace;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
+}
+
+

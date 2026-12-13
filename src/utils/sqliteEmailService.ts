@@ -95,7 +95,7 @@ export async function fetchLatestRecordsAndSendSummary(limit: number = 15): Prom
 
   const lines = [
     `================================================================`,
-    `🕋 KHANA KABA (خانہ کعبہ) - SQLITE USER ACTIVITY PERIODIC SUMMARY`,
+    `🕋 ISLAM IS ONE (اسلام از ون) - SQLITE USER ACTIVITY PERIODIC SUMMARY`,
     `Generated At: ${now} (UTC)`,
     `Database File: khanakaba.db (SQLite3)`,
     `Recipient Administrator: ${ADMIN_EMAIL}`,
@@ -127,7 +127,7 @@ export async function fetchLatestRecordsAndSendSummary(limit: number = 15): Prom
   const summaryMessage = lines.join('\n');
 
   const sent = await sendEmailNotification({
-    subject: `📊 [SQLite Summary] KHANA KABA User Activity Digest - ${now}`,
+    subject: `📊 [SQLite Summary] ISLAM IS ONE User Activity Digest - ${now}`,
     message: summaryMessage
   });
 

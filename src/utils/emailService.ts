@@ -21,7 +21,7 @@ export async function sendEmailNotification(payload: Omit<EmailNotificationPaylo
     timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19)
   };
 
-  console.group(`[KHANA KABA SMTP LIVE EMAIL NOTIFICATION]`);
+  console.group(`[ISLAM IS ONE SMTP LIVE EMAIL NOTIFICATION]`);
   console.log(`Target Gmail: ${fullPayload.to}`);
   console.log(`Activity / Subject: ${fullPayload.subject}`);
   console.log(`Details:\n${fullPayload.message}`);
@@ -64,7 +64,7 @@ export function logUserActivity(activityName: string, details: string) {
 
   sendEmailNotification({
     subject: `[User Activity Alert] ${activityName}`,
-    message: `User Activity Recorded on KHANA KABA:\n- Action: ${activityName}\n- Details: ${details}\n- Target Admin Gmail: ${ADMIN_EMAIL}\n- Database Sync: khanakaba.db\n- Security Status: Verified under Google SSL & Firebase Auth.`
+    message: `User Activity Recorded on ISLAM IS ONE:\n- Action: ${activityName}\n- Details: ${details}\n- Target Admin Gmail: ${ADMIN_EMAIL}\n- Database Sync: khanakaba.db\n- Security Status: Verified under Google SSL & Firebase Auth.`
   }).catch(() => {});
 }
 

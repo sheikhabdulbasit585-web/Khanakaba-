@@ -20,7 +20,7 @@ export const GeminiApiKeyModal: React.FC<GeminiApiKeyModalProps> = ({ isOpen, on
       setSaved(true);
       sendEmailNotification({
         subject: 'Gemini API Key Configured',
-        message: `User configured Gemini API Key in KHANA KABA AI Studio settings.`
+        message: `User configured Gemini API Key in ISLAM IS ONE AI Studio settings.`
       });
       setTimeout(() => {
         setSaved(false);

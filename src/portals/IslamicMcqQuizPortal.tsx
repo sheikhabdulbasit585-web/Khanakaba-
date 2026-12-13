@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { MCQ_QUESTIONS_100, McqQuestion } from '../data/mcqData';
-import { Trophy, CheckCircle2, XCircle, RefreshCw, Award, Sparkles, Filter, BookOpen, ArrowRight, ArrowLeft } from 'lucide-react';
+import { CATEGORY_URDU_MAP, DIFFICULTY_URDU_MAP } from '../data/mcqUrduTranslations';
+import { Trophy, CheckCircle2, XCircle, RefreshCw, Award, Sparkles, Filter, BookOpen, ArrowRight, ArrowLeft, Languages } from 'lucide-react';
 import { sendEmailNotification } from '../utils/emailService';
 
 export const IslamicMcqQuizPortal: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('All');
+  const [language, setLanguage] = useState<'ur' | 'en'>('ur');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [userAnswers, setUserAnswers] = useState<Record<number, string>>({});
   const [submitted, setSubmitted] = useState<boolean>(false);
@@ -53,7 +55,7 @@ export const IslamicMcqQuizPortal: React.FC = () => {
     let correctCount = 0;
     const incorrectCategories: string[] = [];
     filteredQuestions.forEach(q => {
-      if (userAnswers[q.id] === q.correctAnswer) {
+      if (userAnswers[q.id] === q.correctAnswer || userAnswers[q.id] === q.correctAnswerUrdu) {
         correctCount++;
       } else {
         incorrectCategories.push(q.category);
@@ -242,26 +244,55 @@ export const IslamicMcqQuizPortal: React.FC = () => {
       </div>
 
       {/* Question Card */}
-      <div className="bg-slate-900 border border-emerald-900/60 rounded-3xl p-6 sm:p-10 shadow-2xl space-y-6">
-        <h3 className="text-xl sm:text-2xl font-bold text-white leading-relaxed">
-          {currentQ.question}
+      <div 
+        className="bg-slate-900 border border-emerald-900/60 rounded-3xl p-6 sm:p-10 shadow-2xl space-y-6"
+        dir={language === 'ur' ? 'rtl' : 'ltr'}
+      >
+        <div className="flex items-center justify-between pb-2 border-b border-emerald-950">
+          <span className="text-xs font-bold text-amber-300">
+            {language === 'ur' ? (CATEGORY_URDU_MAP[currentQ.category] || currentQ.category) : currentQ.category}
+          </span>
+          <div className="flex items-center gap-1 bg-slate-950 px-2.5 py-1 rounded-lg border border-emerald-900">
+            <button
+              onClick={() => setLanguage('ur')}
+              className={`px-2 py-0.5 rounded text-xs font-bold ${language === 'ur' ? 'bg-amber-500 text-black' : 'text-slate-400'}`}
+            >
+              اردو
+            </button>
+            <button
+              onClick={() => setLanguage('en')}
+              className={`px-2 py-0.5 rounded text-xs font-bold ${language === 'en' ? 'bg-amber-500 text-black' : 'text-slate-400'}`}
+            >
+              EN
+            </button>
+          </div>
+        </div>
+
+        <h3 className={`text-xl sm:text-2xl font-bold text-white leading-relaxed ${language === 'ur' ? 'font-arabic text-right' : ''}`}>
+          {language === 'ur' ? (currentQ.questionUrdu || currentQ.question) : currentQ.question}
         </h3>
 
         <div className="space-y-3">
           {currentQ.options.map((option, idx) => {
-            const isSelected = userAnswers[currentQ.id] === option;
+            const optDisplay = language === 'ur' && currentQ.optionsUrdu?.[idx] ? currentQ.optionsUrdu[idx] : option;
+            const isSelected = userAnswers[currentQ.id] === option || userAnswers[currentQ.id] === optDisplay;
             return (
               <button
                 key={idx}
-                onClick={() => handleSelectOption(currentQ.id, option)}
-                className={`w-full text-left p-4 sm:p-5 rounded-2xl border text-sm sm:text-base transition-all flex items-center justify-between ${
+                onClick={() => handleSelectOption(currentQ.id, optDisplay)}
+                className={`w-full text-left rtl:text-right p-4 sm:p-5 rounded-2xl border text-sm sm:text-base transition-all flex items-center justify-between ${
                   isSelected 
                     ? 'bg-amber-500/20 border-amber-500 text-amber-300 font-bold shadow-lg' 
                     : 'bg-slate-950 border-emerald-950 text-slate-200 hover:bg-slate-800'
                 }`}
               >
-                <span>{String.fromCharCode(65 + idx)}. {option}</span>
-                {isSelected && <CheckCircle2 className="w-5 h-5 text-amber-400" />}
+                <div className="flex items-center space-x-3 rtl:space-x-reverse">
+                  <span className={`w-7 h-7 rounded-lg bg-slate-900 border border-emerald-900 flex items-center justify-center font-bold text-xs text-amber-400 shrink-0 ${language === 'ur' ? 'font-arabic' : ''}`}>
+                    {language === 'ur' ? ['الف', 'ب', 'ج', 'د'][idx] : String.fromCharCode(65 + idx)}
+                  </span>
+                  <span className={language === 'ur' ? 'font-arabic font-semibold' : ''}>{optDisplay}</span>
+                </div>
+                {isSelected && <CheckCircle2 className="w-5 h-5 text-amber-400 shrink-0" />}
               </button>
             );
           })}
@@ -269,13 +300,15 @@ export const IslamicMcqQuizPortal: React.FC = () => {
 
         {/* Explanation Box if answered */}
         {userAnswers[currentQ.id] && (
-          <div className="bg-slate-950 border border-emerald-900 p-5 rounded-2xl space-y-2">
-            <div className="flex items-center space-x-2">
+          <div className="bg-slate-950 border border-emerald-900 p-5 rounded-2xl space-y-2 animate-fadeIn">
+            <div className="flex items-center space-x-2 rtl:space-x-reverse">
               <Sparkles className="w-4 h-4 text-amber-400" />
-              <span className="text-xs font-bold text-amber-300 uppercase tracking-wider">Explanation</span>
+              <span className="text-xs font-bold text-amber-300 uppercase tracking-wider">
+                {language === 'ur' ? 'مستند حوالہ اور وضاحت' : 'Explanation'}
+              </span>
             </div>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              {currentQ.explanation}
+            <p className={`text-xs sm:text-sm text-slate-300 leading-relaxed ${language === 'ur' ? 'font-arabic text-right' : ''}`}>
+              {language === 'ur' ? (currentQ.explanationUrdu || currentQ.explanation) : currentQ.explanation}
             </p>
           </div>
         )}

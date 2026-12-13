@@ -7,8 +7,9 @@ import {
   Download, Search, Filter, Sparkles, BookOpen, Heart, Disc, 
   Shield, History, Compass, Library, FileText, Trophy, MapPin, 
   Calendar, Clock, Volume2, Video, Image, GraduationCap, CheckCircle, 
-  HardDrive, ArrowRight, Eye, Check, AlertCircle 
+  HardDrive, ArrowRight, Eye, Check, AlertCircle, QrCode
 } from 'lucide-react';
+import { QrCodeModal } from '../components/QrCodeModal';
 
 interface DownloadSystemPortalProps {
   initialCategory?: DownloadCategory;
@@ -22,6 +23,7 @@ export const DownloadSystemPortal: React.FC<DownloadSystemPortalProps> = ({ init
   const [activeDownloadId, setActiveDownloadId] = useState<string | null>(null);
   const [downloadProgressMap, setDownloadProgressMap] = useState<{ [id: string]: DownloadProgress }>({});
   const [recentSuccessId, setRecentSuccessId] = useState<string | null>(null);
+  const [showQrModal, setShowQrModal] = useState<boolean>(false);
 
   // Filtered Items
   const filteredItems = useMemo(() => {
@@ -103,8 +105,8 @@ export const DownloadSystemPortal: React.FC<DownloadSystemPortalProps> = ({ init
         <div className="relative z-10 max-w-6xl mx-auto text-center space-y-6">
           <div className="inline-flex items-center space-x-2.5 bg-slate-900/90 border border-amber-500/50 px-5 py-2 rounded-full text-amber-300 text-xs sm:text-sm font-bold shadow-xl backdrop-blur-md">
             <Download className="w-4 h-4 text-amber-400 animate-bounce" />
-            <span>KHANA KAABA – Official Portal Download Center</span>
-            <span className="font-arabic text-amber-400 hidden sm:inline">• خانہ کعبہ ڈاؤن لوڈ پورٹل</span>
+            <span>PROJECT TAGDEED – Official Portal Download Center</span>
+            <span className="font-arabic text-amber-400 hidden sm:inline">• پروجیکٹ تجدید ڈاؤن لوڈ پورٹل</span>
           </div>
 
           <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight">
@@ -137,6 +139,17 @@ export const DownloadSystemPortal: React.FC<DownloadSystemPortalProps> = ({ init
               <p className="text-2xl font-black text-amber-300">Mobile Ready</p>
               <p className="text-[11px] uppercase font-bold text-slate-300">Instant Download</p>
             </div>
+          </div>
+
+          {/* QR Code Action Button */}
+          <div className="pt-4 flex justify-center">
+            <button
+              onClick={() => setShowQrModal(true)}
+              className="flex items-center space-x-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 px-8 py-3.5 rounded-2xl font-black text-xs sm:text-sm uppercase tracking-wider shadow-xl shadow-amber-500/25 transition-all transform hover:scale-105 cursor-pointer"
+            >
+              <QrCode className="w-5 h-5" />
+              <span>Generate QR Code for Mobile APK Install</span>
+            </button>
           </div>
         </div>
       </section>
@@ -397,7 +410,7 @@ export const DownloadSystemPortal: React.FC<DownloadSystemPortalProps> = ({ init
               Authorized Digital Distribution for All Believers
             </h3>
             <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-              All PDF manuscripts, recitation audio files, and wallpapers provided by KHANA KAABA are completely free of charge and verified against classical Islamic standards. Feel free to download, study offline, print for mosques and classrooms, and share with family.
+              All PDF manuscripts, recitation audio files, and wallpapers provided by PROJECT TAGDEED are completely free of charge and verified against classical Islamic standards. Feel free to download, study offline, print for mosques and classrooms, and share with family.
             </p>
           </div>
 
@@ -424,6 +437,12 @@ export const DownloadSystemPortal: React.FC<DownloadSystemPortalProps> = ({ init
         item={selectedItemForModal}
         isOpen={!!selectedItemForModal}
         onClose={() => setSelectedItemForModal(null)}
+      />
+
+      {/* QR Code Modal for Mobile APK Install */}
+      <QrCodeModal
+        isOpen={showQrModal}
+        onClose={() => setShowQrModal(false)}
       />
     </div>
   );

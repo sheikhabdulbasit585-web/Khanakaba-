@@ -3,7 +3,7 @@ import {
   Clock, MapPin, Bell, Calendar, AlertCircle, Download, 
   Volume2, VolumeX, Play, Pause, Square, Music, Compass, Sparkles, Check 
 } from 'lucide-react';
-import { QiblaCompassTool } from '../components/QiblaCompassTool';
+import { VisualQiblaCompass } from '../components/VisualQiblaCompass';
 import { LiveLocationTracker } from '../components/LiveLocationTracker';
 import { CITIES_PRAYER_DATABASE, getPrayerSchedule, PrayerTimeSchedule } from '../data/prayerTimes2026_2027';
 import { DownloadItem } from '../types';
@@ -524,7 +524,7 @@ export const PrayerTimesPortal: React.FC = () => {
       </div>
 
       {/* Qibla Direction Finder Tool Section */}
-      <QiblaCompassTool />
+      <VisualQiblaCompass />
 
       {/* Global Prayer Map Across Time Zones */}
       <GlobalPrayerMap />

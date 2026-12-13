@@ -5,7 +5,6 @@ import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { AuthModal } from './components/AuthModal';
 import { AudioPlayerModal } from './components/AudioPlayerModal';
-import { AdminPanel } from './components/AdminPanel';
 import { SeasonalModeBanner, SeasonType } from './components/SeasonalModeBanner';
 import { logUserActivity, startPeriodicDatabaseSummary } from './utils/emailService';
 import { startPrayerNotificationChecker } from './utils/prayerNotificationService';
@@ -45,11 +44,13 @@ import { Islamic100FeaturesPortal } from './portals/Islamic100FeaturesPortal';
 import { GeminiChatPortal } from './portals/GeminiChatPortal';
 import { MadinahMunawwarahHubPortal } from './portals/MadinahMunawwarahHubPortal';
 import { MakkahMadinahSanctuariesPortal } from './portals/MakkahMadinahSanctuariesPortal';
-import { IntroGatePortal } from './portals/IntroGatePortal';
 import { AllPortalsLivePortal } from './portals/AllPortalsLivePortal';
 import { IslamicMcqPortal } from './portals/IslamicMcqPortal';
 import { IslamicAppsContentPortal } from './portals/IslamicAppsContentPortal';
 import { DailyIslamicQuotePortal } from './portals/DailyIslamicQuotePortal';
+import { DownloadSystemPortal } from './portals/DownloadSystemPortal';
+import { IslamicKnowledgeHubPortal } from './portals/IslamicKnowledgeHubPortal';
+import { IntroGatePortal } from './portals/IntroGatePortal';
 import { GeminiApiKeyModal } from './components/GeminiApiKeyModal';
 
 const getInitialPortal = (): PortalId => {
@@ -87,25 +88,19 @@ export default function App() {
   const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>(INITIAL_SUBSCRIBERS);
   const [showGeminiKeyModal, setShowGeminiKeyModal] = useState(false);
   
-  // Global Theme Mode (White & Red Light Mode vs Deep Velvet Red Dark Mode)
+  // Global Theme Mode: Black Background & White Structure
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('noor_theme');
       if (saved === 'light' || saved === 'dark') return saved;
-      return 'light'; // Default to White & Red combination
+      return 'dark'; // Default to Black background and White structure
     }
-    return 'light';
+    return 'dark';
   });
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
-      if (theme === 'dark') {
-        document.documentElement.classList.add('dark');
-        document.documentElement.classList.remove('light');
-      } else {
-        document.documentElement.classList.remove('dark');
-        document.documentElement.classList.add('light');
-      }
+      document.documentElement.classList.add('dark');
       localStorage.setItem('noor_theme', theme);
     }
   }, [theme]);
@@ -113,7 +108,7 @@ export default function App() {
   // Periodic SQLite activity fetcher and email dispatcher to sheikhabdulbasit585@gmail.com
   useEffect(() => {
     if (user) {
-      logUserActivity('User Session Active', `Sheikh Abdul Basit verified session on KHANA KABA portal.`);
+      logUserActivity('User Session Active', `Sheikh Abdul Basit verified session on ISLAM IS ONE portal.`);
       const cancelPeriodicSummary = startPeriodicDatabaseSummary(15);
       return () => {
         cancelPeriodicSummary();
@@ -175,16 +170,8 @@ export default function App() {
     setSupportMessages(prev => [msg, ...prev]);
   };
 
-  const handleUpdateSupportStatus = (id: string, status: 'Unread' | 'In Progress' | 'Resolved') => {
-    setSupportMessages(prev => prev.map(m => m.id === id ? { ...m, status } : m));
-  };
-
-  const handleDeleteSupportMessage = (id: string) => {
-    setSupportMessages(prev => prev.filter(m => m.id !== id));
-  };
-
   return (
-    <div className={`min-h-screen ${theme === 'dark' ? 'bg-[#0f0203] text-red-50 dark' : 'bg-white text-slate-900'} flex flex-col font-sans selection:bg-red-600 selection:text-white transition-colors duration-200 ${language === 'ur' || language === 'ar' ? 'dir-rtl' : 'dir-ltr'}`}>
+    <div className={`min-h-screen bg-black text-white flex flex-col font-sans selection:bg-white selection:text-black transition-colors duration-200 ${language === 'ur' || language === 'ar' ? 'dir-rtl' : 'dir-ltr'}`}>
       
       {/* Navigation - Hidden on Introduction Gate Page */}
       {currentPortal !== 'intro-gate' && (
@@ -289,13 +276,11 @@ export default function App() {
             setCurrentPortal={setCurrentPortal}
           />
         )}
-        {currentPortal === 'admin' && (
-          <AdminPanel
-            supportMessages={supportMessages}
-            subscribers={subscribers}
-            onUpdateSupportStatus={handleUpdateSupportStatus}
-            onDeleteSupportMessage={handleDeleteSupportMessage}
-          />
+        {currentPortal === 'downloads' && (
+          <DownloadSystemPortal />
+        )}
+        {currentPortal === 'islamic-knowledge-hub' && (
+          <IslamicKnowledgeHubPortal setCurrentPortal={setCurrentPortal} />
         )}
       </main>
 

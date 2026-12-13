@@ -35,7 +35,7 @@ export const SeasonalModeBanner: React.FC<SeasonalModeBannerProps> = ({ currentS
       icon: <Compass className="w-5 h-5 text-emerald-400" />
     },
     standard: {
-      title: 'KHANA KABA General Spiritual Schedule',
+      title: 'ISLAM IS ONE General Spiritual Schedule',
       badge: 'Standard Season',
       description: 'Daily prayer times, Holy Quran Tilawat, 10,000 Hadiths, and Digital Tasbeeh.',
       icon: <Sun className="w-5 h-5 text-amber-400" />

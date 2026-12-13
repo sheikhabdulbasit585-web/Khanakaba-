@@ -13,6 +13,7 @@ export const QuranTilawatPortal: React.FC<QuranTilawatPortalProps> = ({ onPlayAu
   const [searchQuery, setSearchQuery] = useState('');
   const [playingSurahNumber, setPlayingSurahNumber] = useState<number | null>(null);
   const [downloadedSurahs, setDownloadedSurahs] = useState<number[]>([]);
+  const [downloadToast, setDownloadToast] = useState<string | null>(null);
 
   const filteredSurahs = SURAHS_LIST.filter(surah =>
     surah.englishName.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -44,11 +45,20 @@ export const QuranTilawatPortal: React.FC<QuranTilawatPortalProps> = ({ onPlayAu
       message: `User downloaded Surah ${surah.number} (${surah.englishName}) recited by ${selectedReciter.name} for offline listening.`
     });
 
-    alert(`Successfully downloaded Surah ${surah.englishName} (${selectedReciter.name}) for offline listening! Saved to your device.`);
+    setDownloadToast(`Successfully downloaded Surah ${surah.englishName} (${selectedReciter.name}) for offline listening!`);
+    setTimeout(() => setDownloadToast(null), 3500);
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 relative">
+      
+      {/* Toast */}
+      {downloadToast && (
+        <div className="fixed bottom-8 right-8 z-50 bg-slate-900 border border-amber-500 text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center space-x-3 text-xs font-bold animate-fadeIn">
+          <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{downloadToast}</span>
+        </div>
+      )}
       
       {/* Header */}
       <div className="text-center max-w-3xl mx-auto space-y-3">

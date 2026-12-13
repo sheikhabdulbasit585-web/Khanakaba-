@@ -41,7 +41,9 @@ export type PortalId =
   | 'makkah-madinah-hub'
   | 'islamic-mcq-portal'
   | 'islamic-apps-content'
-  | 'daily-islamic-quote';
+  | 'daily-islamic-quote'
+  | 'quran-video-portal'
+  | 'islamic-knowledge-hub';
 
 export const ALL_PORTAL_IDS: PortalId[] = [
   'intro-gate',
@@ -86,7 +88,9 @@ export const ALL_PORTAL_IDS: PortalId[] = [
   'makkah-madinah-hub',
   'islamic-mcq-portal',
   'islamic-apps-content',
-  'daily-islamic-quote'
+  'daily-islamic-quote',
+  'quran-video-portal',
+  'islamic-knowledge-hub'
 ];
 
 export interface IslamicDailyQuote {

@@ -42,7 +42,7 @@ export const Islamic100FeaturesPortal: React.FC<Islamic100FeaturesPortalProps> =
   };
 
   const handleCopyFeature = (item: IslamicFeatureItem) => {
-    const text = `*${item.title} (${item.urduTitle})*\n\n${item.arabicText ? item.arabicText + '\n\n' : ''}*Urdu:* ${item.urduDesc}\n*English:* ${item.englishDesc}\n*Reference:* ${item.reference}\n\nShared via KHANA KABA - 100+ Islamic Content Features Portal`;
+    const text = `*${item.title} (${item.urduTitle})*\n\n${item.arabicText ? item.arabicText + '\n\n' : ''}*Urdu:* ${item.urduDesc}\n*English:* ${item.englishDesc}\n*Reference:* ${item.reference}\n\nShared via ISLAM IS ONE - 100+ Islamic Content Features Portal`;
     navigator.clipboard.writeText(text);
     setCopiedId(item.id);
     setTimeout(() => setCopiedId(null), 2500);
@@ -59,7 +59,7 @@ export const Islamic100FeaturesPortal: React.FC<Islamic100FeaturesPortalProps> =
       format: 'PDF',
       fileSize: '1.2 MB',
       downloadsCount: 3150,
-      authorizedSource: 'KHANA KABA 100+ Islamic Encyclopedia',
+      authorizedSource: 'ISLAM IS ONE 100+ Islamic Encyclopedia',
       fileType: 'pdf-document',
       tags: ['Islamic Features', item.categoryUrdu, 'Knowledge']
     };

@@ -366,7 +366,7 @@ Return the output strictly as a JSON array (no markdown code blocks, just raw JS
 
             <div className="pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 gap-2">
               <span>Educational guidance only. For legal rulings, consult qualified scholars.</span>
-              <span className="text-amber-400 font-semibold">KHANA KABA AI Studio</span>
+              <span className="text-amber-400 font-semibold">ISLAM IS ONE AI Studio</span>
             </div>
           </div>
 

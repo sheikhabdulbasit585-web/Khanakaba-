@@ -95,7 +95,7 @@ export const HisnulMuslimPortal: React.FC<HisnulMuslimPortalProps> = ({ setCurre
   };
 
   const handleWhatsAppShare = (dua: HisnulDua) => {
-    const text = `*${dua.title} (${dua.urduTitle})*\n\n${dua.arabic}\n\n*Urdu:* ${dua.urdu}\n*English:* ${dua.english}\n*Reference:* ${dua.reference}\n\nShared via KHANA KABA - Hisnul Muslim Portal`;
+    const text = `*${dua.title} (${dua.urduTitle})*\n\n${dua.arabic}\n\n*Urdu:* ${dua.urdu}\n*English:* ${dua.english}\n*Reference:* ${dua.reference}\n\nShared via ISLAM IS ONE - Hisnul Muslim Portal`;
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
   };
 

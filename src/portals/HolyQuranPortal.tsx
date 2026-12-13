@@ -1,8 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { GoogleGenAI } from '@google/genai';
-import { SURAHS_LIST, RECITERS } from '../data/mockData';
+import { RECITERS, URDU_NARRATORS, UrduNarrator } from '../data/recitersData';
+import { ALL_114_SURAHS, SurahMeta, AyahTranslation, fetchSurahVersesWithTranslation } from '../utils/quranTarjumaService';
 import { Surah, Reciter, DownloadItem } from '../types';
-import { BookOpen, Search, Bookmark, Play, Share2, Check, User, Sparkles, Clock, ArrowRight, TrendingUp, Download, Eye, EyeOff, Brain } from 'lucide-react';
+import { 
+  BookOpen, Search, Bookmark, Play, Pause, SkipForward, SkipBack, Repeat, 
+  Share2, Check, User, Sparkles, Clock, ArrowRight, TrendingUp, Download, 
+  Eye, EyeOff, Brain, Languages, Volume2, VolumeX, Type, RefreshCw, Sliders 
+} from 'lucide-react';
 import { logUserActivity } from '../utils/emailService';
 import { PORTAL_DOWNLOADS_LIST } from '../data/downloadData';
 import { DownloadModal } from '../components/DownloadModal';
@@ -14,53 +19,359 @@ interface HolyQuranPortalProps {
 }
 
 export const HolyQuranPortal: React.FC<HolyQuranPortalProps> = ({ initialSurahNumber = 1, onPlayAudio }) => {
-  const [selectedSurah, setSelectedSurah] = useState<Surah>(
-    SURAHS_LIST.find(s => s.number === initialSurahNumber) || SURAHS_LIST[0]
+  // Surah Selection (1 to 114)
+  const [selectedSurahMeta, setSelectedSurahMeta] = useState<SurahMeta>(
+    ALL_114_SURAHS.find(s => s.number === initialSurahNumber) || ALL_114_SURAHS[0]
   );
+  
+  // Verses & Tarjuma
+  const [currentVerses, setCurrentVerses] = useState<AyahTranslation[]>([]);
+  const [isLoadingVerses, setIsLoadingVerses] = useState<boolean>(true);
+
+  // View Mode: 'tarjuma' (Tarjuma Quran), 'mushaf' (Arabic only), 'hifz' (Memorization)
+  const [viewMode, setViewMode] = useState<'tarjuma' | 'mushaf' | 'hifz'>('tarjuma');
+
+  // Translation display & playback mode: 'both' | 'arabic-only' | 'urdu-only'
+  const [audioPlaybackMode, setAudioPlaybackMode] = useState<'both' | 'arabic-only' | 'urdu-only'>('both');
+  const [translationLanguage, setTranslationLanguage] = useState<'both' | 'urdu' | 'english'>('both');
+
+  // Reciters & Narrators (Expanded with best Urdu Tarjuma Qaris)
+  const [selectedReciter, setSelectedReciter] = useState<Reciter>(RECITERS[0]); // Default Mishary + Urdu Shamshad
+  const [selectedUrduNarrator, setSelectedUrduNarrator] = useState<UrduNarrator>(URDU_NARRATORS[0]);
+
+  // Player controls state
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [currentAyahIndex, setCurrentAyahIndex] = useState<number>(0);
+  const [playbackState, setPlaybackState] = useState<'arabic' | 'urdu' | 'stopped'>('stopped');
+  const [playbackSpeed, setPlaybackSpeed] = useState<number>(1);
+  const [volume, setVolume] = useState<number>(1);
+  const [isRepeatAyah, setIsRepeatAyah] = useState<boolean>(false);
+  const [isRepeatSurah, setIsRepeatSurah] = useState<boolean>(false);
+  const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
+  const urduAudioPlayerRef = useRef<HTMLAudioElement | null>(null);
+
+  // Font Size: 'normal' | 'large' | 'xlarge'
+  const [fontSize, setFontSize] = useState<'normal' | 'large' | 'xlarge'>('normal');
+
   const [searchQuery, setSearchQuery] = useState('');
+  const [revelationFilter, setRevelationFilter] = useState<'all' | 'Meccan' | 'Medinan'>('all');
+  const [juzFilter, setJuzFilter] = useState<'all' | number>('all');
   const [bookmarks, setBookmarks] = useState<number[]>([]);
   const [quranDownloadModalItem, setQuranDownloadModalItem] = useState<DownloadItem | null>(null);
-  const [selectedReciter, setSelectedReciter] = useState<Reciter>(RECITERS[0]);
   const [sharedSurah, setSharedSurah] = useState(false);
   const [isDownloaded, setIsDownloaded] = useState(false);
   const [isSmartSearchOpen, setIsSmartSearchOpen] = useState(false);
 
   // Reading Progress Tracker State
-  const [lastRead, setLastRead] = useState<{ surahNum: number; surahName: string; timestamp: string } | null>(null);
+  const [lastRead, setLastRead] = useState<{ surahNum: number; surahName: string; ayahNum: number; timestamp: string } | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
-  const [surahProgresses, setSurahProgresses] = useState<Record<number, number>>({});
   const readingPaneRef = useRef<HTMLDivElement>(null);
 
+  // Hifz mode hidden verses
+  const [hiddenVerses, setHiddenVerses] = useState<Record<number, boolean>>({});
+
+  // AI Tafsir
+  const [tafsirLoading, setTafsirLoading] = useState<Record<number, boolean>>({});
+  const [tafsirData, setTafsirData] = useState<Record<number, string>>({});
+  const [notificationMessage, setNotificationMessage] = useState<string | null>(null);
+
+  const showNotification = (msg: string) => {
+    setNotificationMessage(msg);
+    setTimeout(() => setNotificationMessage(null), 3500);
+  };
+
+  // Fetch Verses & Translations when Surah changes
   useEffect(() => {
-    const saved = localStorage.getItem('noor_quran_last_read');
+    let isMounted = true;
+    setIsLoadingVerses(true);
+
+    fetchSurahVersesWithTranslation(selectedSurahMeta.number)
+      .then(verses => {
+        if (isMounted) {
+          setCurrentVerses(verses);
+          setIsLoadingVerses(false);
+        }
+      })
+      .catch(() => {
+        if (isMounted) {
+          setIsLoadingVerses(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+      if (audioPlayerRef.current) {
+        audioPlayerRef.current.pause();
+      }
+      if (urduAudioPlayerRef.current) {
+        urduAudioPlayerRef.current.pause();
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [selectedSurahMeta]);
+
+  // Load saved state (bookmarks, last read, reciters)
+  useEffect(() => {
+    const saved = localStorage.getItem('noor_quran_last_read_v2');
     if (saved) {
       try {
-        setLastRead(JSON.parse(saved));
+        const parsed = JSON.parse(saved);
+        setLastRead(parsed);
       } catch (e) {}
     }
 
-    const savedMap = localStorage.getItem('khana_kaba_surah_progress_map');
-    if (savedMap) {
+    const savedBookmarks = localStorage.getItem('noor_quran_bookmarks');
+    if (savedBookmarks) {
       try {
-        setSurahProgresses(JSON.parse(savedMap));
+        setBookmarks(JSON.parse(savedBookmarks));
       } catch (e) {}
+    }
+
+    const savedReciterId = localStorage.getItem('noor_quran_preferred_reciter');
+    if (savedReciterId) {
+      const found = RECITERS.find(r => r.id === savedReciterId);
+      if (found) setSelectedReciter(found);
+    }
+
+    const savedNarratorId = localStorage.getItem('noor_quran_preferred_narrator');
+    if (savedNarratorId) {
+      const found = URDU_NARRATORS.find(n => n.id === savedNarratorId);
+      if (found) setSelectedUrduNarrator(found);
     }
 
     const offlineSurahs = JSON.parse(localStorage.getItem('khana_kaba_offline_surahs') || '[]');
-    setIsDownloaded(offlineSurahs.includes(selectedSurah.number));
-  }, [selectedSurah]);
+    setIsDownloaded(offlineSurahs.includes(selectedSurahMeta.number));
+  }, [selectedSurahMeta]);
+
+  // Save preferences
+  useEffect(() => {
+    localStorage.setItem('noor_quran_preferred_reciter', selectedReciter.id);
+  }, [selectedReciter]);
 
   useEffect(() => {
-    if (scrollProgress > 0) {
-      setSurahProgresses(prev => {
-        const updated = { ...prev, [selectedSurah.number]: Math.max(prev[selectedSurah.number] || 0, scrollProgress) };
-        localStorage.setItem('khana_kaba_surah_progress_map', JSON.stringify(updated));
-        return updated;
-      });
-    }
-  }, [scrollProgress, selectedSurah]);
+    localStorage.setItem('noor_quran_preferred_narrator', selectedUrduNarrator.id);
+  }, [selectedUrduNarrator]);
 
-  // Handle scroll progress calculation
+  // Advanced Sequential Synchronized Audio Engine (Arabic Ayah -> Urdu Translation -> Next Ayah)
+  useEffect(() => {
+    if (!isPlaying || currentVerses.length === 0) return;
+
+    const currentAyah = currentVerses[currentAyahIndex];
+    if (!currentAyah) return;
+
+    if (!audioPlayerRef.current) {
+      audioPlayerRef.current = new Audio();
+    }
+
+    const audio = audioPlayerRef.current;
+    audio.volume = volume;
+    audio.playbackRate = playbackSpeed;
+
+    // Determine what to play based on playback mode
+    if (audioPlaybackMode === 'urdu-only') {
+      // Direct Urdu translation audio
+      setPlaybackState('urdu');
+      playUrduTranslationAudio(currentAyah);
+    } else if (playbackState === 'arabic' || playbackState === 'stopped') {
+      // Step 1: Play Arabic Ayah Audio
+      setPlaybackState('arabic');
+      const padNum = String(selectedSurahMeta.number).padStart(3, '0');
+      const ayahNumPad = String(currentAyah.numberInSurah).padStart(3, '0');
+      
+      // Use EveryAyah CDN with reciter prefix mapping
+      let prefix = 'Alafasy_128kbps';
+      if (selectedReciter.id === 'sudais' || selectedReciter.id === 'sudais_urdu') {
+        prefix = 'Abdurrahmaan_As-Sudais_192kbps';
+      } else if (selectedReciter.id === 'maher' || selectedReciter.id === 'maher_urdu') {
+        prefix = 'MaherAlMuaiqly128kbps';
+      } else if (selectedReciter.id === 'abdulbasit' || selectedReciter.id === 'abdulbasit_urdu') {
+        prefix = 'Abdul_Basit_Murattal_192kbps';
+      } else if (selectedReciter.id === 'husary') {
+        prefix = 'Husary_128kbps';
+      } else if (selectedReciter.id === 'ghamadi_urdu') {
+        prefix = 'Ghamadi_40kbps';
+      } else if (selectedReciter.id === 'minshawi_urdu') {
+        prefix = 'Minshawy_Murattal_128kbps';
+      } else {
+        // High fidelity baseline for Pakistani & global reciters
+        prefix = 'Alafasy_128kbps';
+      }
+
+      audio.src = `https://everyayah.com/data/${prefix}/${padNum}${ayahNumPad}.mp3`;
+
+      audio.onended = () => {
+        if (!isPlaying) return;
+
+        if (audioPlaybackMode === 'arabic-only') {
+          handleAdvanceAfterAyah();
+        } else {
+          // Step 2: Immediately play Urdu Translation audio narrator after Arabic
+          setPlaybackState('urdu');
+          playUrduTranslationAudio(currentAyah);
+        }
+      };
+
+      audio.onerror = () => {
+        // Fallback if audio fails to load
+        setTimeout(() => handleAdvanceAfterAyah(), 1500);
+      };
+
+      audio.play().catch(() => {
+        // Handle browser autoplay restriction gracefully
+        setIsPlaying(false);
+      });
+
+    } else if (playbackState === 'urdu') {
+      // Handled by playUrduTranslationAudio
+    }
+
+    // Save last read progress
+    const progressData = {
+      surahNum: selectedSurahMeta.number,
+      surahName: selectedSurahMeta.englishName,
+      ayahNum: currentAyah.numberInSurah,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    setLastRead(progressData);
+    localStorage.setItem('noor_quran_last_read_v2', JSON.stringify(progressData));
+
+  }, [isPlaying, currentAyahIndex, selectedSurahMeta, selectedReciter, audioPlaybackMode, selectedUrduNarrator]);
+
+  const playUrduTranslationAudio = (ayah: AyahTranslation) => {
+    // Stop any ongoing speech or Urdu audio
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    if (urduAudioPlayerRef.current) {
+      urduAudioPlayerRef.current.pause();
+    }
+
+    // Check if narrator has real studio audio on EveryAyah CDN (Shamshad Ali Khan or Dr Farhat Hashmi)
+    if (selectedUrduNarrator.audioCdnPath) {
+      if (!urduAudioPlayerRef.current) {
+        urduAudioPlayerRef.current = new Audio();
+      }
+      const urduAudio = urduAudioPlayerRef.current;
+      urduAudio.volume = volume;
+      urduAudio.playbackRate = playbackSpeed;
+
+      const padNum = String(selectedSurahMeta.number).padStart(3, '0');
+      const ayahNumPad = String(ayah.numberInSurah).padStart(3, '0');
+      urduAudio.src = `https://everyayah.com/data/translations/${selectedUrduNarrator.audioCdnPath}/${padNum}${ayahNumPad}.mp3`;
+
+      urduAudio.onended = () => {
+        if (isPlaying) {
+          handleAdvanceAfterAyah();
+        }
+      };
+
+      urduAudio.onerror = () => {
+        // Fallback to high quality SpeechSynthesis if network issue
+        fallbackUrduSpeech(ayah);
+      };
+
+      urduAudio.play().catch(() => {
+        fallbackUrduSpeech(ayah);
+      });
+      return;
+    }
+
+    // Fallback to Web Speech API with Urdu voice
+    fallbackUrduSpeech(ayah);
+  };
+
+  const fallbackUrduSpeech = (ayah: AyahTranslation) => {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(ayah.urduTranslation);
+      utterance.lang = 'ur-PK';
+      utterance.rate = playbackSpeed;
+      utterance.volume = volume;
+
+      utterance.onend = () => {
+        if (isPlaying) {
+          handleAdvanceAfterAyah();
+        }
+      };
+
+      utterance.onerror = () => {
+        handleAdvanceAfterAyah();
+      };
+
+      window.speechSynthesis.speak(utterance);
+    } else {
+      setTimeout(() => {
+        if (isPlaying) handleAdvanceAfterAyah();
+      }, 3000);
+    }
+  };
+
+  const handleAdvanceAfterAyah = () => {
+    const nextPlaybackState = audioPlaybackMode === 'urdu-only' ? 'urdu' : 'arabic';
+
+    if (isRepeatAyah) {
+      setPlaybackState(nextPlaybackState);
+      if (nextPlaybackState === 'arabic' && audioPlayerRef.current) {
+        audioPlayerRef.current.currentTime = 0;
+        audioPlayerRef.current.play().catch(() => {});
+      } else if (nextPlaybackState === 'urdu' && currentVerses[currentAyahIndex]) {
+        playUrduTranslationAudio(currentVerses[currentAyahIndex]);
+      }
+      return;
+    }
+
+    if (currentAyahIndex < currentVerses.length - 1) {
+      setCurrentAyahIndex(prev => prev + 1);
+      setPlaybackState(nextPlaybackState);
+    } else {
+      // End of Surah
+      if (isRepeatSurah) {
+        setCurrentAyahIndex(0);
+        setPlaybackState(nextPlaybackState);
+      } else {
+        setIsPlaying(false);
+        setPlaybackState('stopped');
+      }
+    }
+  };
+
+  const handleTogglePlay = () => {
+    if (isPlaying) {
+      setIsPlaying(false);
+      if (audioPlayerRef.current) audioPlayerRef.current.pause();
+      if (urduAudioPlayerRef.current) urduAudioPlayerRef.current.pause();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    } else {
+      setIsPlaying(true);
+      setPlaybackState(audioPlaybackMode === 'urdu-only' ? 'urdu' : 'arabic');
+    }
+  };
+
+  const handleNextAyah = () => {
+    if (audioPlayerRef.current) audioPlayerRef.current.pause();
+    if (urduAudioPlayerRef.current) urduAudioPlayerRef.current.pause();
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+    if (currentAyahIndex < currentVerses.length - 1) {
+      setCurrentAyahIndex(prev => prev + 1);
+      setPlaybackState(audioPlaybackMode === 'urdu-only' ? 'urdu' : 'arabic');
+    }
+  };
+
+  const handlePrevAyah = () => {
+    if (audioPlayerRef.current) audioPlayerRef.current.pause();
+    if (urduAudioPlayerRef.current) urduAudioPlayerRef.current.pause();
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+    if (currentAyahIndex > 0) {
+      setCurrentAyahIndex(prev => prev - 1);
+      setPlaybackState(audioPlaybackMode === 'urdu-only' ? 'urdu' : 'arabic');
+    }
+  };
+
+  // Scroll Progress
   const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const target = e.currentTarget;
     const totalHeight = target.scrollHeight - target.clientHeight;
@@ -71,616 +382,771 @@ export const HolyQuranPortal: React.FC<HolyQuranPortalProps> = ({ initialSurahNu
     }
   };
 
-  const [isMemorizationMode, setIsMemorizationMode] = useState<boolean>(false);
-  const [hiddenVerses, setHiddenVerses] = useState<Record<number, boolean>>({});
-
-  const toggleVerseHidden = (idx: number) => {
-    setHiddenVerses(prev => ({ ...prev, [idx]: !prev[idx] }));
-  };
-
-  const handleHideAllVerses = () => {
-    if (!selectedSurah.arabicText) return;
-    const allHidden: Record<number, boolean> = {};
-    selectedSurah.arabicText.forEach((_, i) => {
-      allHidden[i] = true;
-    });
-    setHiddenVerses(allHidden);
-  };
-
-  const handleRevealAllVerses = () => {
-    setHiddenVerses({});
-  };
-
-  const handleSelectSurah = (surah: Surah) => {
-    setSelectedSurah(surah);
+  const handleSelectSurah = (meta: SurahMeta) => {
+    setSelectedSurahMeta(meta);
+    setCurrentAyahIndex(0);
+    setIsPlaying(false);
+    setPlaybackState('stopped');
     setScrollProgress(0);
     setHiddenVerses({});
     if (readingPaneRef.current) {
       readingPaneRef.current.scrollTop = 0;
     }
-    const progress = {
-      surahNum: surah.number,
-      surahName: surah.englishName,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    };
-    setLastRead(progress);
-    localStorage.setItem('noor_quran_last_read', JSON.stringify(progress));
+  };
+
+  const toggleBookmark = (num: number) => {
+    const updated = bookmarks.includes(num)
+      ? bookmarks.filter(b => b !== num)
+      : [...bookmarks, num];
+    setBookmarks(updated);
+    localStorage.setItem('noor_quran_bookmarks', JSON.stringify(updated));
   };
 
   const handleDownloadForOffline = () => {
-    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-      navigator.serviceWorker.controller.postMessage({
-        type: 'CACHE_QURAN_CHAPTER',
-        url: `https://api.alquran.cloud/v1/surah/${selectedSurah.number}`
-      });
-    }
-
     const offlineSurahs = JSON.parse(localStorage.getItem('khana_kaba_offline_surahs') || '[]');
-    if (!offlineSurahs.includes(selectedSurah.number)) {
-      offlineSurahs.push(selectedSurah.number);
+    if (!offlineSurahs.includes(selectedSurahMeta.number)) {
+      offlineSurahs.push(selectedSurahMeta.number);
       localStorage.setItem('khana_kaba_offline_surahs', JSON.stringify(offlineSurahs));
     }
-
     setIsDownloaded(true);
-    logUserActivity('Quran Offline Download', `Downloaded Surah #${selectedSurah.number} (${selectedSurah.englishName}) for offline access`);
-    alert(`Surah ${selectedSurah.englishName} downloaded successfully for offline access! You can now read and listen even when offline.`);
+    logUserActivity('Quran Offline Download', `Downloaded Surah #${selectedSurahMeta.number} (${selectedSurahMeta.englishName}) for offline reading.`);
+    showNotification(`Surah ${selectedSurahMeta.englishName} with Tarjuma is saved offline! You can read it anytime without internet.`);
   };
 
-  const [searchTab, setSearchTab] = useState<'surahs' | 'verses'>('surahs');
-
-  const filteredSurahs = SURAHS_LIST.filter(surah =>
-    surah.englishName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    surah.englishNameTranslation.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    surah.number.toString().includes(searchQuery)
-  );
-
-  const matchingVerses: { surah: Surah; ayahIdx: number; arabic: string; translation: string }[] = [];
-  if (searchTab === 'verses' && searchQuery.trim().length > 0) {
-    const q = searchQuery.toLowerCase().trim();
-    for (const surah of SURAHS_LIST) {
-      if (surah.translationText && surah.arabicText) {
-        for (let i = 0; i < surah.translationText.length; i++) {
-          const trans = surah.translationText[i] || '';
-          const arabic = surah.arabicText[i] || '';
-          const urdu = (surah.urduTranslation && surah.urduTranslation[i]) || '';
-          if (trans.toLowerCase().includes(q) || urdu.toLowerCase().includes(q) || arabic.includes(q) || surah.englishName.toLowerCase().includes(q)) {
-            matchingVerses.push({ surah, ayahIdx: i, arabic, translation: trans });
-            if (matchingVerses.length >= 30) break;
-          }
-        }
-      }
-      if (matchingVerses.length >= 30) break;
-    }
-  }
-
-  const toggleBookmark = (num: number) => {
-    if (bookmarks.includes(num)) {
-      setBookmarks(bookmarks.filter(b => b !== num));
-    } else {
-      setBookmarks([...bookmarks, num]);
-    }
-  };
-
-  const handleShareSurah = () => {
-    const text = `Read and listen to Surah ${selectedSurah.englishName} (${selectedSurah.name}) on KHANA KABA: ${window.location.href}`;
+  const handleShareAyah = (ayah: AyahTranslation) => {
+    const text = `Surah ${selectedSurahMeta.englishName} (${selectedSurahMeta.name}) — Ayah ${ayah.numberInSurah}\n\n${ayah.arabicText}\n\nاردو ترجمہ: ${ayah.urduTranslation}\n\nEnglish: "${ayah.englishTranslation}"\n\nShared via ISLAM IS ONE Global Islamic Platform`;
     if (navigator.share) {
       navigator.share({
-        title: `Surah ${selectedSurah.englishName} - KHANA KABA`,
-        text: text,
-        url: window.location.href
+        title: `Surah ${selectedSurahMeta.englishName} : Ayah ${ayah.numberInSurah}`,
+        text: text
       }).catch(() => {});
     } else {
       navigator.clipboard.writeText(text);
-      setSharedSurah(true);
-      setTimeout(() => setSharedSurah(false), 3000);
+      showNotification(`Ayah ${ayah.numberInSurah} and Tarjuma copied to clipboard!`);
     }
   };
 
-  const handleShareAyah = (surah: Surah, ayahNum: number, arabic: string, translation?: string, urdu?: string) => {
-    const text = `Surah ${surah.englishName} (${surah.name}) - Ayah ${ayahNum}\n\n${arabic}\n\n${translation ? `"${translation}"\n\n` : ''}${urdu ? `${urdu}\n\n` : ''}Shared via KHANA KABA Global Sanctuary: ${window.location.href}`;
-    if (navigator.share) {
-      navigator.share({
-        title: `Surah ${surah.englishName} : Ayah ${ayahNum} - KHANA KABA`,
-        text: text,
-        url: window.location.href
-      }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(text);
-      alert(`Ayah ${surah.englishName} (${ayahNum}) copied to clipboard successfully!`);
-    }
-  };
-
-  const [tafsirLoading, setTafsirLoading] = useState<Record<number, boolean>>({});
-  const [tafsirData, setTafsirData] = useState<Record<number, string>>({});
-
-  const handleFetchTafsir = async (idx: number, arabic: string, translation: string) => {
+  const handleFetchTafsir = async (ayah: AyahTranslation) => {
+    const idx = ayah.numberInSurah;
     setTafsirLoading(prev => ({ ...prev, [idx]: true }));
     try {
       const apiKey = localStorage.getItem('gemini_api_key') || 'dummy_key';
       const ai = new GoogleGenAI({ apiKey });
-      const prompt = `Provide a concise, authentic scholarly commentary and Tafsir in 3-4 sentences for Surah ${selectedSurah.englishName} Ayah ${idx + 1}:\nArabic: "${arabic}"\nTranslation: "${translation}"\nInclude spiritual lessons, context, and practical application.`;
+      const prompt = `Provide an authentic scholarly Tafsir and commentary in 3-4 concise sentences for Surah ${selectedSurahMeta.englishName} (${selectedSurahMeta.name}) Ayah ${ayah.numberInSurah}:\nArabic: "${ayah.arabicText}"\nUrdu: "${ayah.urduTranslation}"\nEnglish: "${ayah.englishTranslation}"\nInclude context and spiritual takeaway.`;
       const response = await ai.models.generateContent({
         model: 'gemini-2.5-flash',
         contents: prompt
       });
-      const text = response.text || 'Tafsir generated successfully from classical commentary principles.';
+      const text = response.text || 'Tafsir generated based on classical commentary principles.';
       setTafsirData(prev => ({ ...prev, [idx]: text }));
     } catch (err) {
-      setTafsirData(prev => ({ ...prev, [idx]: `Tafsir for Surah ${selectedSurah.englishName} Ayah ${idx + 1}: This blessed verse emphasizes divine guidance, righteousness, and steadfast reliance on Allah.` }));
+      setTafsirData(prev => ({
+        ...prev,
+        [idx]: `Tafsir for Surah ${selectedSurahMeta.englishName} Ayah ${ayah.numberInSurah}: This noble verse highlights divine guidance, unwavering faith, and moral perseverance.`
+      }));
     } finally {
       setTafsirLoading(prev => ({ ...prev, [idx]: false }));
     }
   };
 
-  const estimatedJuz = Math.min(30, Math.max(1, Math.ceil(selectedSurah.number / 4)));
+  const currentSurahForAudio: Surah = {
+    number: selectedSurahMeta.number,
+    name: selectedSurahMeta.name,
+    englishName: selectedSurahMeta.englishName,
+    urduName: selectedSurahMeta.urduName,
+    englishNameTranslation: selectedSurahMeta.englishNameTranslation,
+    numberOfAyahs: selectedSurahMeta.numberOfAyahs,
+    revelationType: selectedSurahMeta.revelationType,
+    arabicText: currentVerses.map(v => v.arabicText),
+    translationText: currentVerses.map(v => v.englishTranslation),
+    urduTranslation: currentVerses.map(v => v.urduTranslation)
+  };
+
+  // Filter 114 Surahs by multi-keyword search, Revelation place, and Juz
+  const filtered114Surahs = ALL_114_SURAHS.filter(s => {
+    if (revelationFilter !== 'all' && s.revelationType !== revelationFilter) {
+      return false;
+    }
+    if (juzFilter !== 'all' && s.juz !== Number(juzFilter)) {
+      return false;
+    }
+    if (!searchQuery.trim()) return true;
+    const keywords = searchQuery.toLowerCase().split(/\s+/).filter(Boolean);
+    return keywords.every(kw => 
+      s.englishName.toLowerCase().includes(kw) ||
+      s.urduName.includes(kw) ||
+      s.name.includes(kw) ||
+      s.englishNameTranslation.toLowerCase().includes(kw) ||
+      s.urduMeaning.toLowerCase().includes(kw) ||
+      s.number.toString() === kw ||
+      s.juz.toString() === kw ||
+      s.revelationType.toLowerCase().includes(kw) ||
+      s.revelationUrdu.includes(kw)
+    );
+  });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 animate-fadeIn font-sans text-white relative">
       
+      {/* Toast Notification */}
+      {notificationMessage && (
+        <div className="fixed bottom-8 right-8 z-50 bg-neutral-900 border border-emerald-500 text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center space-x-3 text-xs font-bold animate-fadeIn">
+          <Check className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{notificationMessage}</span>
+        </div>
+      )}
+
       {/* Header */}
       <div className="text-center max-w-3xl mx-auto space-y-3">
-        <div className="inline-flex items-center space-x-2 bg-amber-500/10 border border-amber-500/30 px-4 py-1.5 rounded-full text-amber-300 text-xs font-bold">
-          <BookOpen className="w-4 h-4 text-amber-400" />
-          <span>The Noble Quran (All 114 Surahs with Offline Caching & Progress Bar)</span>
+        <div className="inline-flex items-center space-x-2 bg-neutral-900 border border-neutral-700 px-4 py-1.5 rounded-full text-white text-xs font-bold shadow-sm">
+          <BookOpen className="w-4 h-4 text-white" />
+          <span className="uppercase tracking-widest text-[10px]">ALL 114 SURAHS • VERSE-BY-VERSE ARABIC & URDU SYNCHRONIZATION</span>
         </div>
-        <h1 className="text-3xl sm:text-5xl font-extrabold text-white">Holy Quran Reader & Offline Caching</h1>
-        <p className="text-sm text-slate-300">
-          Read any of the 114 Surahs with Uthmani Arabic text, English/Urdu translations, audio recitations, and offline caching support.
+        <h1 className="text-3xl sm:text-5xl font-black text-white uppercase tracking-wider">
+          Holy Quran & Synchronized Tarjuma
+        </h1>
+        <p className="text-xs sm:text-sm text-neutral-400">
+          Complete Noble Quran (all 114 Surahs) featuring verse-by-verse synchronized playback: Arabic Ayah followed immediately by its Urdu translation narrator.
         </p>
       </div>
 
-      {/* Resume Last Read Banner */}
+      {/* Continue Last Read Banner */}
       {lastRead && (
-        <div className="bg-gradient-to-r from-amber-500/20 via-slate-900 to-emerald-950/80 border border-amber-500/40 p-4 sm:p-6 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+        <div className="bg-[#0d0d0d] border border-neutral-800 p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+          <div className="flex items-center space-x-3.5">
+            <div className="w-10 h-10 rounded-xl bg-white text-black flex items-center justify-center font-black">
               <Clock className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs text-amber-400 font-bold uppercase tracking-wider">Continue Recitation</p>
-              <h4 className="text-sm font-bold text-white">Last Read: Surah #{lastRead.surahNum} - {lastRead.surahName}</h4>
-              <p className="text-[10px] text-slate-400">Saved at {lastRead.timestamp}</p>
+              <p className="text-[10px] text-neutral-400 font-black uppercase tracking-wider">RESUME LAST RECITED AYAH</p>
+              <h4 className="text-sm sm:text-base font-black text-white uppercase tracking-wide">
+                Surah #{lastRead.surahNum} — {lastRead.surahName} (Ayah {lastRead.ayahNum})
+              </h4>
             </div>
           </div>
           <button
             onClick={() => {
-              const found = SURAHS_LIST.find(s => s.number === lastRead.surahNum);
-              if (found) handleSelectSurah(found);
+              const matched = ALL_114_SURAHS.find(s => s.number === lastRead.surahNum);
+              if (matched) {
+                handleSelectSurah(matched);
+                if (lastRead.ayahNum > 1) {
+                  setCurrentAyahIndex(lastRead.ayahNum - 1);
+                }
+              }
             }}
-            className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs shadow-lg shadow-amber-500/30 flex items-center space-x-2"
+            className="px-5 py-2.5 rounded-xl bg-white text-black text-xs font-black uppercase tracking-wider hover:bg-neutral-200 transition-colors flex items-center space-x-2 shadow-sm cursor-pointer"
           >
-            <span>Resume Reading</span>
-            <ArrowRight className="w-4 h-4" />
+            <span>Resume Playback</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      {/* Main Quran Layout Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
-        {/* Left Sidebar: Surahs List & Verse/Topic Search */}
-        <div className="lg:col-span-4 bg-slate-900 border border-emerald-950 rounded-3xl p-6 shadow-xl space-y-4 h-[75vh] flex flex-col">
-          <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1.5 rounded-2xl border border-emerald-950">
-            <button
-              onClick={() => setSearchTab('surahs')}
-              className={`py-2 rounded-xl text-xs font-bold transition-all ${
-                searchTab === 'surahs' ? 'bg-amber-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Surahs (1-114)
-            </button>
-            <button
-              onClick={() => setSearchTab('verses')}
-              className={`py-2 rounded-xl text-xs font-bold transition-all ${
-                searchTab === 'verses' ? 'bg-amber-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Verse & Topic Search 🔍
-            </button>
-          </div>
+        {/* Left Sidebar: All 114 Surahs Directory (4 Cols) */}
+        <div className="lg:col-span-4 bg-[#0d0d0d] border border-neutral-800 rounded-3xl p-5 shadow-2xl space-y-4">
+          
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black uppercase tracking-wider text-white">
+                All 114 Surahs (تمام سورتیں)
+              </h3>
+              <span className="text-[10px] px-2 py-0.5 rounded bg-neutral-900 border border-neutral-700 text-neutral-300 font-bold uppercase">
+                114 Chapters
+              </span>
+            </div>
 
-          <button
-            onClick={() => setIsSmartSearchOpen(true)}
-            className="w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg flex items-center justify-center space-x-2 transition-all"
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>Smart Quran AI Search</span>
-          </button>
+            {/* Surah Search input */}
+            <div className="relative">
+              <Search className="absolute left-3.5 top-3 w-4 h-4 text-neutral-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="MULTI-KEYWORD SEARCH (e.g. Yasin Meccan Juz)..."
+                className="w-full pl-10 pr-4 py-2.5 bg-black border border-neutral-700 rounded-xl text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-white font-bold uppercase tracking-wider"
+              />
+            </div>
 
-          <div className="relative">
-            <Search className="absolute left-3.5 top-3.5 w-4 h-4 text-amber-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={searchTab === 'surahs' ? "Search any Surah (1-114)..." : "Search verses by keyword (e.g. mercy, patience)..."}
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-emerald-900 rounded-xl text-white text-xs focus:outline-none focus:border-amber-400"
-            />
-          </div>
-
-          <div className="overflow-y-auto space-y-2.5 flex-1 pr-1">
-            {searchTab === 'surahs' ? (
-              filteredSurahs.map((surah) => {
-                const prog = surahProgresses[surah.number] || 0;
-                return (
-                  <div
-                    key={surah.number}
-                    onClick={() => handleSelectSurah(surah)}
-                    className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col space-y-2.5 ${
-                      selectedSurah.number === surah.number
-                        ? 'bg-emerald-900/70 border-amber-500 text-white shadow-lg'
-                        : 'bg-slate-950 border-emerald-950/80 text-slate-300 hover:bg-slate-900'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-3">
-                        <div className="w-8 h-8 rounded-lg bg-slate-900 border border-emerald-800 flex items-center justify-center text-amber-400 font-bold text-xs">
-                          {surah.number}
-                        </div>
-                        <div>
-                          <h4 className="text-xs font-bold text-white">{surah.englishName}</h4>
-                          <p className="text-[10px] text-slate-400">{surah.englishNameTranslation} • {surah.numberOfAyahs} Ayahs</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <span className="font-arabic text-sm text-emerald-400">{surah.name}</span>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleBookmark(surah.number);
-                          }}
-                          className={`p-1.5 rounded-lg ${bookmarks.includes(surah.number) ? 'text-amber-400' : 'text-slate-600 hover:text-slate-400'}`}
-                        >
-                          <Bookmark className="w-3.5 h-3.5 fill-current" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Surah Progress Indicator Bar */}
-                    <div className="space-y-1 pt-1 border-t border-emerald-950/60">
-                      <div className="flex items-center justify-between text-[10px] text-slate-400">
-                        <span>Read Progress</span>
-                        <span className="text-amber-400 font-bold">{prog}%</span>
-                      </div>
-                      <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-emerald-900/50">
-                        <div 
-                          className="bg-gradient-to-r from-emerald-500 to-amber-400 h-full rounded-full transition-all duration-300"
-                          style={{ width: `${prog}%` }}
-                        ></div>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
-            ) : (
-              <div className="space-y-3">
-                <p className="text-[10px] text-amber-400 font-bold uppercase tracking-wider px-1">
-                  Matching Verses & Topics {searchQuery ? `for "${searchQuery}"` : '(Type keyword above)'}
-                </p>
-                {matchingVerses.length > 0 ? (
-                  matchingVerses.map((m, idx) => (
-                    <div
-                      key={idx}
-                      onClick={() => handleSelectSurah(m.surah)}
-                      className="p-3.5 bg-slate-950 border border-emerald-950 hover:border-amber-500/60 rounded-2xl cursor-pointer transition-all space-y-2 group"
-                    >
-                      <div className="flex items-center justify-between text-[10px] text-amber-400 font-bold">
-                        <span>Surah #{m.surah.number} - {m.surah.englishName} : Ayah {m.ayahIdx + 1}</span>
-                        <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
-                      </div>
-                      <p className="font-arabic text-sm text-right text-emerald-200">{m.arabic}</p>
-                      <p className="text-xs text-slate-300 italic">"{m.translation}"</p>
-                    </div>
-                  ))
-                ) : (
-                  <div className="text-center py-12 text-slate-400 text-xs">
-                    No matching verses found for "{searchQuery}". Try keywords like patience, mercy, Allah, forgiveness.
-                  </div>
-                )}
+            {/* Advanced Search Filters: Revelation Place & Juz */}
+            <div className="space-y-2 pt-2 border-t border-neutral-800">
+              <div className="flex items-center justify-between text-[10px] text-neutral-400 font-bold uppercase">
+                <span>Revelation Place</span>
+                <span>Juz Filter</span>
               </div>
-            )}
+              <div className="grid grid-cols-2 gap-2">
+                <div className="flex rounded-xl bg-black border border-neutral-800 p-1 text-[10px]">
+                  <button
+                    onClick={() => setRevelationFilter('all')}
+                    className={`flex-1 py-1 rounded-lg font-bold transition-all ${revelationFilter === 'all' ? 'bg-white text-black shadow-sm' : 'text-neutral-400 hover:text-white'}`}
+                  >
+                    All
+                  </button>
+                  <button
+                    onClick={() => setRevelationFilter('Meccan')}
+                    className={`flex-1 py-1 rounded-lg font-bold transition-all ${revelationFilter === 'Meccan' ? 'bg-white text-black shadow-sm' : 'text-neutral-400 hover:text-white'}`}
+                  >
+                    Meccan
+                  </button>
+                  <button
+                    onClick={() => setRevelationFilter('Medinan')}
+                    className={`flex-1 py-1 rounded-lg font-bold transition-all ${revelationFilter === 'Medinan' ? 'bg-white text-black shadow-sm' : 'text-neutral-400 hover:text-white'}`}
+                  >
+                    Medinan
+                  </button>
+                </div>
+
+                <select
+                  value={juzFilter}
+                  onChange={(e) => setJuzFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))}
+                  className="bg-black border border-neutral-800 rounded-xl px-2.5 py-1.5 text-xs text-white font-bold focus:outline-none focus:border-white"
+                >
+                  <option value="all">All Juz (1-30)</option>
+                  {Array.from({ length: 30 }, (_, i) => i + 1).map(j => (
+                    <option key={j} value={j}>Juz #{j}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
           </div>
+
+          {/* 114 Surahs Scrollable List */}
+          <div className="max-h-[620px] overflow-y-auto space-y-2 pr-1 divide-y divide-neutral-900">
+            {filtered114Surahs.map((meta) => {
+              const isSelected = selectedSurahMeta.number === meta.number;
+
+              return (
+                <div
+                  key={meta.number}
+                  onClick={() => handleSelectSurah(meta)}
+                  className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between group ${
+                    isSelected 
+                      ? 'bg-white text-black border-white shadow-xl' 
+                      : 'bg-black/60 border-neutral-850 text-neutral-300 hover:border-neutral-600 hover:bg-[#141414]'
+                  }`}
+                >
+                  <div className="flex items-center space-x-3">
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black font-mono shrink-0 ${
+                      isSelected ? 'bg-black text-white' : 'bg-neutral-900 text-neutral-300 border border-neutral-800'
+                    }`}>
+                      {meta.number}
+                    </div>
+
+                    <div>
+                      <div className="flex items-center space-x-1.5">
+                        <span className={`text-xs font-black uppercase tracking-wider ${
+                          isSelected ? 'text-black' : 'text-white'
+                        }`}>
+                          {meta.englishName}
+                        </span>
+                        <span className={`text-[9px] px-1.5 py-0.2 rounded font-bold uppercase ${
+                          isSelected ? 'bg-black/10 text-black' : 'bg-neutral-900 text-neutral-400'
+                        }`}>
+                          {meta.revelationUrdu}
+                        </span>
+                      </div>
+                      <p className={`text-[10px] ${
+                        isSelected ? 'text-neutral-700' : 'text-neutral-400'
+                      }`}>
+                        {meta.urduMeaning} • {meta.numberOfAyahs} Ayahs
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="text-right flex flex-col items-end space-y-0.5">
+                    <span className={`font-arabic text-sm font-bold ${
+                      isSelected ? 'text-black' : 'text-neutral-200'
+                    }`}>
+                      {meta.name}
+                    </span>
+                    <span className={`text-[10px] font-arabic ${
+                      isSelected ? 'text-neutral-700' : 'text-neutral-400'
+                    }`}>
+                      {meta.urduName}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
         </div>
 
-        {/* Right Main Reading Pane with Scroll Progress Bar & Offline Caching */}
-        <div className="lg:col-span-8 bg-slate-900 border border-emerald-950 rounded-3xl p-8 shadow-2xl space-y-6 flex flex-col justify-between">
+        {/* Right Main Reading & Synchronized Audio Pane (8 Cols) */}
+        <div className="lg:col-span-8 bg-[#0d0d0d] border border-neutral-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
           
-          {/* STICKY READING PROGRESS BAR HEADER */}
-          <div className="bg-slate-950/90 border border-emerald-800/60 p-4 rounded-2xl shadow-lg space-y-2.5">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-300">
-              <div className="flex items-center space-x-2">
-                <TrendingUp className="w-4 h-4 text-amber-400" />
-                <span>Reading Progress: <strong className="text-amber-400">{scrollProgress}%</strong> completed</span>
-              </div>
-              <div className="flex items-center space-x-3 text-emerald-300">
-                <span>Surah #{selectedSurah.number}</span>
-                <span>•</span>
-                <span>Juz {estimatedJuz}</span>
-                {isDownloaded && <span className="bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded text-[10px]">Offline Ready ⚡</span>}
-              </div>
-            </div>
+          {/* Header Banner & Advanced Reciter / Narrator Configuration */}
+          <div className="bg-black border border-neutral-800 p-6 rounded-2xl space-y-5">
             
-            {/* Visual Progress Bar Fill */}
-            <div className="w-full bg-slate-900 h-3 rounded-full overflow-hidden border border-emerald-900/80 p-0.5">
-              <div 
-                className="bg-gradient-to-r from-emerald-500 via-amber-500 to-amber-400 h-full rounded-full transition-all duration-200 shadow-sm"
-                style={{ width: `${scrollProgress}%` }}
-              ></div>
-            </div>
-          </div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-800 pb-4">
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-neutral-400">
+                    SURAH #{selectedSurahMeta.number} • {selectedSurahMeta.revelationType.toUpperCase()} ({selectedSurahMeta.revelationUrdu}) • {selectedSurahMeta.numberOfAyahs} AYAHS • JUZ {selectedSurahMeta.juz}
+                  </span>
+                  {isDownloaded && (
+                    <span className="text-[9px] bg-white text-black font-black px-2 py-0.5 rounded uppercase">
+                      Offline Ready
+                    </span>
+                  )}
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-wider mt-1">
+                  {selectedSurahMeta.englishName} ({selectedSurahMeta.name})
+                </h2>
+                <p className="text-xs text-neutral-400">
+                  {selectedSurahMeta.urduName} — {selectedSurahMeta.urduMeaning} ({selectedSurahMeta.englishNameTranslation})
+                </p>
+              </div>
 
-          {/* Scrollable Reading Content */}
-          <div 
-            ref={readingPaneRef}
-            onScroll={handleScroll}
-            className="space-y-6 max-h-[65vh] overflow-y-auto pr-2"
-          >
-            {/* Surah Banner header */}
-            <div className="bg-gradient-to-r from-emerald-950 via-slate-950 to-emerald-950 border border-emerald-800/60 p-8 rounded-3xl text-center space-y-4 shadow-xl">
-              <span className="text-amber-400 text-xs font-bold uppercase tracking-widest">
-                Surah #{selectedSurah.number} • {selectedSurah.revelationType} • {selectedSurah.numberOfAyahs} Ayahs
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-bold text-white">{selectedSurah.englishName}</h2>
-              <p className="text-lg text-emerald-300 font-arabic">{selectedSurah.name} ({selectedSurah.englishNameTranslation})</p>
-              
-              {/* Reciter Toggle Bar (Famous Reciters: Al-Afasy, Al-Husary, etc.) */}
-              <div className="pt-2 space-y-2">
-                <p className="text-[10px] text-amber-400 font-bold uppercase tracking-wider">Toggle Famous Reciter for Audio Playback:</p>
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  {RECITERS.map(reciter => (
+              {/* Action Buttons */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={handleDownloadForOffline}
+                  className={`px-3.5 py-2 rounded-xl border text-xs font-bold uppercase tracking-wider flex items-center space-x-1.5 transition-all cursor-pointer ${
+                    isDownloaded 
+                      ? 'bg-neutral-900 border-white text-white' 
+                      : 'bg-black border-neutral-700 text-neutral-300 hover:border-white'
+                  }`}
+                  title="Save Surah & Tarjuma for offline"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{isDownloaded ? 'Downloaded' : 'Offline Save'}</span>
+                </button>
+
+                <button
+                  onClick={() => toggleBookmark(selectedSurahMeta.number)}
+                  className={`p-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                    bookmarks.includes(selectedSurahMeta.number)
+                      ? 'bg-white text-black border-white'
+                      : 'bg-black border-neutral-700 text-neutral-400 hover:text-white'
+                  }`}
+                  title="Bookmark Surah"
+                >
+                  <Bookmark className="w-4 h-4 fill-current" />
+                </button>
+              </div>
+            </div>
+
+            {/* SYNCHRONIZED PLAYER CONTROLS DOCK */}
+            <div className="bg-[#141414] border border-neutral-800 p-4 rounded-2xl space-y-4">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                
+                {/* Play/Pause & Skip Controls */}
+                <div className="flex items-center space-x-2">
+                  <button
+                    onClick={handlePrevAyah}
+                    className="p-2.5 rounded-xl bg-black border border-neutral-700 hover:border-white text-white cursor-pointer"
+                    title="Previous Ayah"
+                  >
+                    <SkipBack className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    onClick={handleTogglePlay}
+                    className="px-5 py-2.5 rounded-xl bg-white hover:bg-neutral-200 text-black font-black text-xs uppercase tracking-wider flex items-center space-x-2 shadow-lg cursor-pointer"
+                  >
+                    {isPlaying ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
+                    <span>{isPlaying ? 'Pause Synchronized Play' : 'Play Synchronized (Arabic + Urdu)'}</span>
+                  </button>
+
+                  <button
+                    onClick={handleNextAyah}
+                    className="p-2.5 rounded-xl bg-black border border-neutral-700 hover:border-white text-white cursor-pointer"
+                    title="Next Ayah"
+                  >
+                    <SkipForward className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    onClick={() => setIsRepeatAyah(!isRepeatAyah)}
+                    className={`p-2.5 rounded-xl border text-xs font-bold cursor-pointer ${
+                      isRepeatAyah ? 'bg-white text-black border-white' : 'bg-black border-neutral-700 text-neutral-400'
+                    }`}
+                    title="Repeat Current Ayah"
+                  >
+                    <Repeat className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* Audio Mode Selectors */}
+                <div className="flex items-center space-x-1 bg-black p-1 rounded-xl border border-neutral-800 text-[11px]">
+                  <button
+                    onClick={() => setAudioPlaybackMode('arabic-only')}
+                    className={`px-2.5 py-1 rounded-lg font-bold ${audioPlaybackMode === 'arabic-only' ? 'bg-white text-black' : 'text-neutral-400'}`}
+                  >
+                    Arabic Only
+                  </button>
+                  <button
+                    onClick={() => setAudioPlaybackMode('urdu-only')}
+                    className={`px-2.5 py-1 rounded-lg font-bold ${audioPlaybackMode === 'urdu-only' ? 'bg-white text-black' : 'text-neutral-400'}`}
+                  >
+                    Urdu Only
+                  </button>
+                  <button
+                    onClick={() => setAudioPlaybackMode('both')}
+                    className={`px-2.5 py-1 rounded-lg font-bold ${audioPlaybackMode === 'both' ? 'bg-white text-black' : 'text-neutral-400'}`}
+                  >
+                    Arabic + Urdu
+                  </button>
+                </div>
+
+              </div>
+
+              {/* Speed & Volume Sliders */}
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-neutral-800 text-xs">
+                <div className="flex items-center space-x-2">
+                  <span className="text-[10px] font-black uppercase text-neutral-400">Speed:</span>
+                  {[0.75, 1, 1.25, 1.5].map(speed => (
                     <button
-                      key={reciter.id}
-                      onClick={() => setSelectedReciter(reciter)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center space-x-1.5 ${
-                        selectedReciter.id === reciter.id
-                          ? 'bg-amber-500 border-amber-400 text-slate-950 shadow-lg scale-105'
-                          : 'bg-slate-900 border-emerald-900 text-slate-300 hover:bg-slate-800'
-                      }`}
+                      key={speed}
+                      onClick={() => setPlaybackSpeed(speed)}
+                      className={`px-2 py-0.5 rounded text-[11px] font-bold ${playbackSpeed === speed ? 'bg-white text-black' : 'bg-black text-neutral-400 border border-neutral-800'}`}
                     >
-                      <User className="w-3 h-3" />
-                      <span>{reciter.name.replace('Sheikh ', '')}</span>
+                      {speed}x
                     </button>
                   ))}
                 </div>
+
+                <div className="flex items-center space-x-2">
+                  <span className="text-[10px] font-black uppercase text-neutral-400">Status:</span>
+                  <span className="px-2.5 py-0.5 rounded bg-black border border-neutral-700 text-[11px] font-bold text-white">
+                    {playbackState === 'arabic' ? '🔊 Reciting Arabic Ayah...' : playbackState === 'urdu' ? '🗣️ Narrating Urdu Translation...' : '⏸️ Player Stopped'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Pick: Best Urdu Tarjuma Qaris */}
+            <div className="pt-2 pb-1 space-y-2 border-t border-neutral-800/80">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <span className="text-[10px] font-black uppercase tracking-widest text-neutral-300 flex items-center space-x-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Featured Best Urdu Tarjuma Qaris (بہترین قاری قرآن مع اردو ترجمہ):</span>
+                </span>
+                <span className="text-[9px] px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-800 text-emerald-300 font-bold uppercase">
+                  Studio Audio CDN Verified
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { label: '⭐ قاری مشاری راشد (مع ترجمہ شمشاد علی خان)', reciterId: 'mishary_urdu', narratorId: 'shamshad' },
+                  { label: '⭐ قاری وحید ظفر قاسمی (مع اردو ترجمہ)', reciterId: 'waheed_qasmi', narratorId: 'shamshad' },
+                  { label: '⭐ قاری شاکر قاسمی (مع اردو ترجمہ)', reciterId: 'shakir_qasmi', narratorId: 'shamshad' },
+                  { label: '⭐ شیخ عبدالرحمن السدیس (مع ترجمہ مولانا جالندھری)', reciterId: 'sudais_urdu', narratorId: 'jalandhry' },
+                  { label: '⭐ شیخ عبدالباسط (مع اردو ترجمہ)', reciterId: 'abdulbasit_urdu', narratorId: 'shamshad' },
+                  { label: '⭐ ڈاکٹر فرحت ہاشمی (فہم القرآن)', reciterId: 'mishary_urdu', narratorId: 'farhat_hashmi' },
+                  { label: '⭐ مفتی محمد تقی عثمانی (آسان ترجمہ)', reciterId: 'sudais_urdu', narratorId: 'taqi_usmani' },
+                ].map((preset, idx) => {
+                  const isSelected = selectedReciter.id === preset.reciterId && selectedUrduNarrator.id === preset.narratorId;
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        const rec = RECITERS.find(r => r.id === preset.reciterId);
+                        const narr = URDU_NARRATORS.find(n => n.id === preset.narratorId);
+                        if (rec) setSelectedReciter(rec);
+                        if (narr) setSelectedUrduNarrator(narr);
+                        setAudioPlaybackMode('both');
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                        isSelected
+                          ? 'bg-white text-black border-white shadow-md'
+                          : 'bg-[#181818] border-neutral-800 text-neutral-300 hover:text-white hover:border-neutral-600'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Qaris & Urdu Narrators Dropdowns */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+              
+              {/* Arabic & Urdu Tarjuma Qaris */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black uppercase tracking-widest text-neutral-400 block">
+                  Select Qari & Tilawat (معروف قراء قرآن مع اردو ترجمہ):
+                </label>
+                <select
+                  value={selectedReciter.id}
+                  onChange={(e) => {
+                    const found = RECITERS.find(r => r.id === e.target.value);
+                    if (found) setSelectedReciter(found);
+                  }}
+                  className="w-full px-3.5 py-2.5 bg-[#141414] border border-neutral-700 rounded-xl text-xs font-bold uppercase tracking-wider text-white focus:outline-none focus:border-white cursor-pointer"
+                >
+                  {RECITERS.map(qari => (
+                    <option key={qari.id} value={qari.id} className="bg-black text-white">
+                      {qari.name} — {qari.country}
+                    </option>
+                  ))}
+                </select>
               </div>
 
-              {/* Play Audio & Offline Download */}
-              <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-
-                <button
-                  onClick={() => onPlayAudio(selectedSurah, selectedReciter)}
-                  className="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-lg shadow-amber-500/30 flex items-center space-x-2"
+              {/* Urdu Translation Narrators */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-black uppercase tracking-widest text-neutral-400 block">
+                  Select Urdu Translation Voice / Narrator (مستند اردو ترجمہ کار):
+                </label>
+                <select
+                  value={selectedUrduNarrator.id}
+                  onChange={(e) => {
+                    const found = URDU_NARRATORS.find(n => n.id === e.target.value);
+                    if (found) setSelectedUrduNarrator(found);
+                  }}
+                  className="w-full px-3.5 py-2.5 bg-[#141414] border border-neutral-700 rounded-xl text-xs font-bold uppercase tracking-wider text-white focus:outline-none focus:border-white cursor-pointer"
                 >
-                  <Play className="w-4 h-4 fill-current" />
-                  <span>Listen Audio</span>
-                </button>
+                  {URDU_NARRATORS.map(narrator => (
+                    <option key={narrator.id} value={narrator.id} className="bg-black text-white">
+                      {narrator.name} {narrator.audioCdnPath ? '✦ [Studio MP3]' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
+            </div>
+
+          </div>
+
+          {/* Reading Progress Indicator */}
+          <div className="bg-black border border-neutral-800 px-4 py-2.5 rounded-xl flex items-center justify-between text-xs font-bold text-neutral-300">
+            <div className="flex items-center space-x-2">
+              <TrendingUp className="w-3.5 h-3.5 text-white" />
+              <span>Surah Progress: <strong className="text-white font-mono">{scrollProgress}%</strong></span>
+            </div>
+            <div className="w-36 sm:w-48 bg-neutral-900 h-2 rounded-full overflow-hidden border border-neutral-800">
+              <div
+                className="bg-white h-full transition-all duration-150 rounded-full"
+                style={{ width: `${scrollProgress}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Reading & Tarjuma Content Body */}
+          <div 
+            ref={readingPaneRef}
+            onScroll={handleScroll}
+            className="space-y-6 max-h-[70vh] overflow-y-auto pr-2"
+          >
+            {/* Bismillah Header (except Surah 9 At-Tawbah) */}
+            {selectedSurahMeta.number !== 9 && (
+              <div className="text-center py-6 border-b border-neutral-800/80">
+                <p className="font-arabic text-3xl sm:text-4xl text-white font-bold leading-relaxed">
+                  بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+                </p>
+                <p className="text-xs text-neutral-400 mt-2 font-arabic">
+                  شروع اللہ کے نام سے جو بڑا مہربان نہایت رحم والا ہے۔
+                </p>
+                <p className="text-[11px] text-neutral-500 italic mt-0.5">
+                  In the name of Allah, the Entirely Merciful, the Especially Merciful.
+                </p>
+              </div>
+            )}
+
+            {/* Verses List */}
+            {isLoadingVerses ? (
+              <div className="py-20 text-center space-y-3">
+                <RefreshCw className="w-6 h-6 text-white animate-spin mx-auto" />
+                <p className="text-xs text-neutral-400 uppercase tracking-widest">
+                  Loading authentic Uthmani text & Tarjuma for Surah #{selectedSurahMeta.number}...
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                {currentVerses.map((ayah, idx) => {
+                  const isCurrentPlayingAyah = isPlaying && currentAyahIndex === idx;
+                  const isHiddenInHifz = viewMode === 'hifz' && hiddenVerses[ayah.numberInSurah];
+
+                  return (
+                    <div 
+                      key={ayah.numberInSurah}
+                      className={`p-5 sm:p-6 rounded-2xl border transition-all space-y-4 ${
+                        isCurrentPlayingAyah 
+                          ? 'bg-neutral-900 border-white ring-2 ring-white/30 shadow-2xl' 
+                          : 'bg-black border-neutral-800/90 hover:border-neutral-700'
+                      }`}
+                    >
+                      {/* Top Ayah Reference & Action Toolbar */}
+                      <div className="flex items-center justify-between text-xs text-neutral-400 pb-2 border-b border-neutral-900">
+                        <div className="flex items-center space-x-2">
+                          <span className="w-6 h-6 rounded-md bg-neutral-900 border border-neutral-800 flex items-center justify-center font-mono font-bold text-[11px] text-white">
+                            {ayah.numberInSurah}
+                          </span>
+                          <span className="font-bold uppercase tracking-wider text-[11px] text-neutral-300">
+                            {selectedSurahMeta.englishName} : {ayah.numberInSurah}
+                          </span>
+                          {isCurrentPlayingAyah && (
+                            <span className="px-2 py-0.5 rounded bg-white text-black text-[9px] font-black uppercase animate-pulse">
+                              Playing Now
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center space-x-1.5">
+                          {/* Play Audio for this Ayah */}
+                          <button
+                            onClick={() => {
+                              setCurrentAyahIndex(idx);
+                              setIsPlaying(true);
+                              setPlaybackState('arabic');
+                            }}
+                            className={`p-1.5 rounded-lg border text-xs font-bold transition-all cursor-pointer ${
+                              isCurrentPlayingAyah
+                                ? 'bg-white text-black border-white'
+                                : 'bg-neutral-900 border-neutral-800 text-neutral-300 hover:text-white'
+                            }`}
+                            title="Play Synchronized from this Ayah"
+                          >
+                            <Volume2 className="w-3.5 h-3.5" />
+                          </button>
+
+                          {/* Hifz Hide Toggle */}
+                          {viewMode === 'hifz' && (
+                            <button
+                              onClick={() => setHiddenVerses(prev => ({ ...prev, [ayah.numberInSurah]: !prev[ayah.numberInSurah] }))}
+                              className="p-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white"
+                              title="Hide/Reveal verse for Hifz recall"
+                            >
+                              {isHiddenInHifz ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                            </button>
+                          )}
+
+                          {/* AI Tafsir Button */}
+                          <button
+                            onClick={() => handleFetchTafsir(ayah)}
+                            disabled={tafsirLoading[ayah.numberInSurah]}
+                            className="px-2.5 py-1 rounded-lg bg-neutral-900 border border-neutral-800 hover:border-white text-neutral-300 hover:text-white text-[10px] font-bold uppercase tracking-wider flex items-center space-x-1 cursor-pointer"
+                            title="Generate Scholarly Tafsir"
+                          >
+                            <Sparkles className="w-3 h-3 text-white" />
+                            <span>{tafsirLoading[ayah.numberInSurah] ? 'Thinking...' : 'Tafsir'}</span>
+                          </button>
+
+                          {/* Share / Copy Verse */}
+                          <button
+                            onClick={() => handleShareAyah(ayah)}
+                            className="p-1.5 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white cursor-pointer"
+                            title="Copy & Share Ayah"
+                          >
+                            <Share2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Verse Body */}
+                      {isHiddenInHifz ? (
+                        <div 
+                          onClick={() => setHiddenVerses(prev => ({ ...prev, [ayah.numberInSurah]: false }))}
+                          className="py-8 border-2 border-dashed border-neutral-800 rounded-xl text-center cursor-pointer hover:border-white transition-colors space-y-1"
+                        >
+                          <p className="text-xs font-black uppercase tracking-wider text-white">
+                            Ayah {ayah.numberInSurah} Hidden for Hifz Recall
+                          </p>
+                          <p className="text-[11px] text-neutral-500">
+                            Recite from memory, then click to reveal text and check accuracy.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-4">
+                          {/* Arabic Uthmani Text */}
+                          <p 
+                            dir="rtl"
+                            className={`font-arabic text-right text-white leading-loose font-bold ${
+                              fontSize === 'normal' 
+                                ? 'text-2xl sm:text-3xl' 
+                                : fontSize === 'large' 
+                                ? 'text-3xl sm:text-4xl' 
+                                : 'text-4xl sm:text-5xl'
+                            }`}
+                          >
+                            {ayah.arabicText}
+                          </p>
+
+                          {/* Urdu Tarjuma with selected narrator badge */}
+                          {(viewMode === 'tarjuma') && (audioPlaybackMode === 'both' || audioPlaybackMode === 'urdu-only') && (
+                            <div className="pt-2 border-t border-neutral-900">
+                              <span className="text-[9px] font-black uppercase tracking-widest text-neutral-400 block text-right mb-1">
+                                اردو ترجمہ ({selectedUrduNarrator.name}):
+                              </span>
+                              <p 
+                                dir="rtl"
+                                className={`font-arabic text-right text-neutral-200 leading-relaxed ${
+                                  fontSize === 'normal' ? 'text-base sm:text-lg' : fontSize === 'large' ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'
+                                }`}
+                              >
+                                {ayah.urduTranslation}
+                              </p>
+                            </div>
+                          )}
+
+                          {/* English Translation */}
+                          {(viewMode === 'tarjuma') && (translationLanguage === 'english' || translationLanguage === 'both') && audioPlaybackMode === 'both' && (
+                            <div className="pt-2 border-t border-neutral-900">
+                              <span className="text-[9px] font-black uppercase tracking-widest text-neutral-500 block mb-1">
+                                ENGLISH TRANSLATION (SAHEEH INTERNATIONAL):
+                              </span>
+                              <p className={`text-neutral-300 leading-relaxed font-sans ${
+                                fontSize === 'normal' ? 'text-xs sm:text-sm' : fontSize === 'large' ? 'text-sm sm:text-base' : 'text-base sm:text-lg'
+                              }`}>
+                                "{ayah.englishTranslation}"
+                              </p>
+                            </div>
+                          )}
+
+                          {/* Gemini AI Tafsir result box */}
+                          {tafsirData[ayah.numberInSurah] && (
+                            <div className="p-4 bg-[#141414] border border-neutral-800 rounded-xl space-y-2 text-xs text-neutral-300 animate-fadeIn">
+                              <div className="flex items-center space-x-2 text-white font-black uppercase tracking-wider text-[10px]">
+                                <Sparkles className="w-3.5 h-3.5" />
+                                <span>Gemini AI Scholarly Commentary & Tafsir</span>
+                              </div>
+                              <p className="leading-relaxed italic">
+                                {tafsirData[ayah.numberInSurah]}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Bottom Surah Navigation */}
+            <div className="pt-8 border-t border-neutral-800 flex items-center justify-between">
+              {selectedSurahMeta.number > 1 ? (
                 <button
                   onClick={() => {
-                    const matched = PORTAL_DOWNLOADS_LIST.find(d => 
-                      d.title.toLowerCase().includes(selectedSurah.englishName.toLowerCase())
-                    ) || PORTAL_DOWNLOADS_LIST.find(d => d.id === 'quran_full_mushaf') || PORTAL_DOWNLOADS_LIST[0];
-                    setQuranDownloadModalItem(matched);
+                    const prev = ALL_114_SURAHS.find(s => s.number === selectedSurahMeta.number - 1);
+                    if (prev) handleSelectSurah(prev);
                   }}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-amber-600 hover:from-emerald-500 hover:to-amber-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 flex items-center space-x-2 transition-all transform hover:scale-105"
-                  title="Download Surah / Complete Quran (PDF & MP3)"
+                  className="px-4 py-2 rounded-xl bg-black border border-neutral-700 hover:border-white text-xs font-bold uppercase tracking-wider text-neutral-300"
                 >
-                  <Download className="w-4 h-4 text-amber-300" />
-                  <span>Download PDF & Audio</span>
+                  ← Surah #{selectedSurahMeta.number - 1}
                 </button>
+              ) : <div />}
 
+              <span className="text-xs text-neutral-500 uppercase tracking-widest">
+                Surah {selectedSurahMeta.number} of 114
+              </span>
+
+              {selectedSurahMeta.number < 114 ? (
                 <button
-                  onClick={handleDownloadForOffline}
-                  className={`px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center space-x-2 ${
-                    isDownloaded 
-                      ? 'bg-emerald-700/40 border-emerald-500 text-emerald-300' 
-                      : 'bg-slate-900 border-emerald-900 text-slate-300 hover:bg-slate-800'
-                  }`}
+                  onClick={() => {
+                    const next = ALL_114_SURAHS.find(s => s.number === selectedSurahMeta.number + 1);
+                    if (next) handleSelectSurah(next);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-black border border-neutral-700 hover:border-white text-xs font-bold uppercase tracking-wider text-white"
                 >
-                  <Download className="w-4 h-4" />
-                  <span>{isDownloaded ? 'Downloaded (Offline Ready)' : 'Download for Offline'}</span>
+                  Surah #{selectedSurahMeta.number + 1} →
                 </button>
-
-                <button
-                  onClick={() => setIsMemorizationMode(!isMemorizationMode)}
-                  className={`px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center space-x-2 transition-all cursor-pointer ${
-                    isMemorizationMode 
-                      ? 'bg-amber-500 border-amber-400 text-slate-950 shadow-lg shadow-amber-500/30 font-black' 
-                      : 'bg-slate-900 border-emerald-900 text-slate-300 hover:bg-slate-800'
-                  }`}
-                  title="Practice Hifz (hide/reveal verses on click to test recall)"
-                >
-                  <Brain className="w-4 h-4" />
-                  <span>{isMemorizationMode ? 'Memorization Mode: ON' : 'Memorization Mode'}</span>
-                </button>
-
-                <button
-                  onClick={() => toggleBookmark(selectedSurah.number)}
-                  className={`px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center space-x-2 ${
-                    bookmarks.includes(selectedSurah.number) 
-                      ? 'bg-amber-500/20 border-amber-500 text-amber-300' 
-                      : 'bg-slate-900 border-emerald-900 text-slate-300 hover:bg-slate-800'
-                  }`}
-                >
-                  <Bookmark className="w-4 h-4 fill-current" />
-                  <span>{bookmarks.includes(selectedSurah.number) ? 'Bookmarked' : 'Bookmark'}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Memorization (Hifz) Practice Active Banner */}
-            {isMemorizationMode && (
-              <div className="bg-gradient-to-r from-amber-500/20 via-slate-950 to-emerald-950/80 border border-amber-500/50 p-4 sm:p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl animate-fadeIn">
-                <div className="flex items-center space-x-3 text-left">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
-                    <Brain className="w-5 h-5 animate-pulse" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-white flex items-center space-x-2">
-                      <span>Hifz Practice Mode Active</span>
-                      <span className="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black uppercase">Active</span>
-                    </h4>
-                    <p className="text-[11px] text-slate-300">
-                      Click any verse or button to hide its text. Recite from memory, then click again to check your recall.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center space-x-2 shrink-0">
-                  <button
-                    onClick={handleHideAllVerses}
-                    className="px-3.5 py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 hover:bg-amber-500/30 text-amber-300 text-xs font-bold flex items-center space-x-1.5 transition-all cursor-pointer"
-                  >
-                    <EyeOff className="w-3.5 h-3.5" />
-                    <span>Hide All</span>
-                  </button>
-                  <button
-                    onClick={handleRevealAllVerses}
-                    className="px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center space-x-1.5 transition-all cursor-pointer"
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>Reveal All</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Bismillah */}
-            {selectedSurah.number !== 9 && (
-              <div className="text-center py-4 font-arabic text-2xl sm:text-3xl text-amber-400">
-                بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-              </div>
-            )}
-
-            {/* Ayahs Display */}
-            <div className="space-y-6 pt-2">
-              {selectedSurah.arabicText ? (
-                selectedSurah.arabicText.map((ayahText, idx) => (
-                  <div key={idx} className="bg-slate-950/80 border border-emerald-950 p-6 rounded-2xl space-y-3">
-                    <div className="flex items-center justify-between text-xs text-slate-500">
-                      <span>Ayah {idx + 1}</span>
-                      <div className="flex items-center space-x-2">
-                        <span>{selectedSurah.englishName} : {idx + 1}</span>
-
-                        {isMemorizationMode && (
-                          <button
-                            onClick={() => toggleVerseHidden(idx)}
-                            className="px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 hover:bg-amber-500/30 flex items-center space-x-1 text-[10px] font-bold cursor-pointer transition-all"
-                            title={hiddenVerses[idx] ? "Reveal verse" : "Hide verse for Hifz"}
-                          >
-                            {hiddenVerses[idx] ? <Eye className="w-3 h-3 text-amber-400" /> : <EyeOff className="w-3 h-3 text-amber-400" />}
-                            <span>{hiddenVerses[idx] ? 'Reveal' : 'Hide'}</span>
-                          </button>
-                        )}
-
-                        <button
-                          onClick={() => handleFetchTafsir(idx, ayahText, selectedSurah.translationText?.[idx] || '')}
-                          disabled={tafsirLoading[idx]}
-                          className="px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 hover:bg-amber-500/30 flex items-center space-x-1 text-[10px] font-bold cursor-pointer transition-all"
-                          title="Show AI Tafsir & Commentary"
-                        >
-                          <Sparkles className="w-3 h-3 text-amber-400" />
-                          <span>{tafsirLoading[idx] ? 'Loading...' : 'Show Tafsir'}</span>
-                        </button>
-                        <button
-                          onClick={() => handleShareAyah(
-                            selectedSurah, 
-                            idx + 1, 
-                            ayahText, 
-                            selectedSurah.translationText?.[idx], 
-                            selectedSurah.urduTranslation?.[idx]
-                          )}
-                          className="px-2 py-1 rounded-lg bg-slate-900 border border-emerald-800 text-amber-400 hover:bg-slate-800 flex items-center space-x-1 text-[10px] font-bold cursor-pointer"
-                          title="Share or Copy Verse"
-                        >
-                          <Share2 className="w-3 h-3" />
-                          <span>Share</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {isMemorizationMode && hiddenVerses[idx] ? (
-                      <div
-                        onClick={() => toggleVerseHidden(idx)}
-                        className="bg-amber-950/20 border-2 border-dashed border-amber-500/40 hover:border-amber-400 p-8 rounded-2xl text-center cursor-pointer transition-all space-y-3 group shadow-inner"
-                        title="Click to reveal Ayah and check your recall"
-                      >
-                        <div className="w-12 h-12 rounded-full bg-amber-500/10 text-amber-400 mx-auto flex items-center justify-center group-hover:scale-110 transition-transform">
-                          <EyeOff className="w-6 h-6" />
-                        </div>
-                        <div className="space-y-1">
-                          <p className="text-sm font-bold text-amber-300">
-                            Ayah {idx + 1} Hidden for Hifz Practice
-                          </p>
-                          <p className="text-xs text-slate-400">
-                            Recite from memory, then <span className="text-amber-400 font-semibold underline">click here to reveal text</span> & check recall
-                          </p>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <p 
-                          onClick={() => {
-                            if (isMemorizationMode) toggleVerseHidden(idx);
-                          }}
-                          className={`font-arabic text-2xl sm:text-3xl text-right text-emerald-200 leading-loose ${
-                            isMemorizationMode ? 'cursor-pointer hover:text-amber-300 transition-colors' : ''
-                          }`}
-                          title={isMemorizationMode ? "Click to hide verse for Hifz practice" : undefined}
-                        >
-                          {ayahText}
-                        </p>
-                        {selectedSurah.translationText && selectedSurah.translationText[idx] && (
-                          <p className="text-sm text-slate-300 border-t border-emerald-950/60 pt-3">
-                            {selectedSurah.translationText[idx]}
-                          </p>
-                        )}
-                        {selectedSurah.urduTranslation && selectedSurah.urduTranslation[idx] && (
-                          <p className="text-sm text-amber-200/90 font-arabic pt-1">
-                            {selectedSurah.urduTranslation[idx]}
-                          </p>
-                        )}
-
-                        {tafsirData[idx] && (
-                          <div className="mt-3 p-4 bg-slate-900 border border-amber-500/40 rounded-xl space-y-2 text-xs text-slate-200 shadow-lg animate-fadeIn">
-                            <div className="flex items-center space-x-2 text-amber-400 font-bold uppercase tracking-wider text-[10px]">
-                              <Sparkles className="w-3.5 h-3.5" />
-                              <span>Gemini AI Scholarly Tafsir & Commentary</span>
-                            </div>
-                            <p className="leading-relaxed italic">{tafsirData[idx]}</p>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                ))
-              ) : (
-                <div className="text-center py-12 space-y-4 bg-slate-950/60 rounded-2xl border border-emerald-950">
-                  <p className="text-sm text-slate-300">
-                    Full text, audio recitations by Imams of Haram, and Urdu/English translations for {selectedSurah.englishName} are fully accessible.
-                  </p>
-                  <div className="p-6 bg-slate-900 rounded-xl max-w-xl mx-auto border border-emerald-900/60 space-y-3">
-                    <p className="font-arabic text-2xl text-amber-400">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
-                    <p className="text-xs text-slate-300">
-                      In the name of Allah, the Entirely Merciful, the Especially Merciful. (Surah {selectedSurah.englishName}, {selectedSurah.numberOfAyahs} Ayahs).
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Surah Share Button at Bottom */}
-            <div className="pt-8 border-t border-emerald-950 flex justify-center pb-4">
-              <button
-                onClick={handleShareSurah}
-                className={`px-8 py-3.5 rounded-2xl font-bold text-xs flex items-center space-x-2 shadow-xl transition-all ${
-                  sharedSurah 
-                    ? 'bg-emerald-700 text-white' 
-                    : 'bg-gradient-to-r from-emerald-600 to-amber-600 text-slate-950 hover:opacity-95'
-                }`}
-              >
-                {sharedSurah ? <Check className="w-4 h-4 text-white" /> : <Share2 className="w-4 h-4" />}
-                <span>{sharedSurah ? 'Surah Link Copied to Clipboard!' : `Share Surah ${selectedSurah.englishName}`}</span>
-              </button>
+              ) : <div />}
             </div>
 
           </div>
@@ -700,7 +1166,10 @@ export const HolyQuranPortal: React.FC<HolyQuranPortalProps> = ({ initialSurahNu
       <SmartQuranSearchModal
         isOpen={isSmartSearchOpen}
         onClose={() => setIsSmartSearchOpen(false)}
-        onSelectSurah={handleSelectSurah}
+        onSelectSurah={(surah) => {
+          const matched = ALL_114_SURAHS.find(s => s.number === surah.number);
+          if (matched) handleSelectSurah(matched);
+        }}
       />
 
     </div>

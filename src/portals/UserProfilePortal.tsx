@@ -29,10 +29,12 @@ export const UserProfilePortal: React.FC<UserProfilePortalProps> = ({
   const [copiedDuaId, setCopiedDuaId] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncSuccess, setSyncSuccess] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   const handleSyncToFirestore = async () => {
     if (!user) return;
     setIsSyncing(true);
+    setSyncError(null);
     try {
       const userRef = doc(db, 'users', user.id || user.email);
       await setDoc(userRef, {
@@ -48,7 +50,8 @@ export const UserProfilePortal: React.FC<UserProfilePortalProps> = ({
       setTimeout(() => setSyncSuccess(false), 4000);
     } catch (err) {
       console.error('Firestore sync error:', err);
-      alert('Error syncing bookmarks to Firestore. Please verify Firebase connection.');
+      setSyncError('Error syncing bookmarks to Firestore. Please verify connection.');
+      setTimeout(() => setSyncError(null), 4000);
     } finally {
       setIsSyncing(false);
     }
@@ -225,7 +228,7 @@ export const UserProfilePortal: React.FC<UserProfilePortalProps> = ({
                   ) : (
                     <CloudUpload className="w-3.5 h-3.5" />
                   )}
-                  <span>{isSyncing ? 'Syncing...' : syncSuccess ? 'Synced to Firestore!' : 'Sync to Firestore'}</span>
+                  <span>{isSyncing ? 'Syncing...' : syncSuccess ? 'Synced to Firestore!' : syncError ? syncError : 'Sync to Firestore'}</span>
                 </button>
               </div>
             </div>

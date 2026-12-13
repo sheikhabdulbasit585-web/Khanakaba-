@@ -91,10 +91,10 @@ export const AudioPlayerModal: React.FC<AudioPlayerModalProps> = ({ surah, recit
   };
 
   const handleShareAudio = () => {
-    const shareText = `Listen to Surah ${surah?.englishName} recited by ${currentReciter?.name} on KHANA KABA: ${window.location.href}`;
+    const shareText = `Listen to Surah ${surah?.englishName} recited by ${currentReciter?.name} on ISLAM IS ONE: ${window.location.href}`;
     if (navigator.share) {
       navigator.share({
-        title: `Surah ${surah?.englishName} - KHANA KABA`,
+        title: `Surah ${surah?.englishName} - ISLAM IS ONE`,
         text: shareText,
         url: window.location.href
       }).catch(() => {});
@@ -141,7 +141,7 @@ export const AudioPlayerModal: React.FC<AudioPlayerModalProps> = ({ surah, recit
         </div>
 
         {/* D3 Visual Waveform Component */}
-        <div className="hidden xl:block">
+        <div className="flex items-center">
           <D3Waveform isPlaying={isPlaying} />
         </div>
 

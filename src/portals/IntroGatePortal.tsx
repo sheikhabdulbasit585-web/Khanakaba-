@@ -1,7 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { PortalId, Language } from '../types';
-import { TRANSLATIONS } from '../utils/translations';
-import { Sparkles, ArrowRight, Globe, CheckCircle2, BookOpen, ShieldCheck, Radio, Download, Smartphone } from 'lucide-react';
+import { Sparkles, Globe, Download, Compass, ShieldCheck, BookOpen, Video, Radio, Cpu, ArrowRight, ExternalLink, Smartphone } from 'lucide-react';
 
 interface IntroGatePortalProps {
   setCurrentPortal: (portal: PortalId) => void;
@@ -9,187 +8,141 @@ interface IntroGatePortalProps {
   setLanguage: (lang: Language) => void;
 }
 
-export const IntroGatePortal: React.FC<IntroGatePortalProps> = ({ 
-  setCurrentPortal, 
-  language, 
-  setLanguage 
+export const IntroGatePortal: React.FC<IntroGatePortalProps> = ({
+  setCurrentPortal,
+  language,
+  setLanguage
 }) => {
-  const t = TRANSLATIONS[language] || TRANSLATIONS.en;
+  const [isLoaded, setIsLoaded] = useState(false);
+  const apkDownloadUrl = 'https://median.co/share/yeqoork#apk';
 
-  const handleEnterHome = () => {
-    setCurrentPortal('home');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoaded(true), 50);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const content = {
+    en: {
+      title: 'PROJECT TAGDEED',
+      subtitle: 'The Ultimate Global Islamic Sanctuary & Digital Portal Suite',
+      description: 'Welcome to PROJECT TAGDEED. Explore live sanctuaries from Makkah and Madinah, Holy Quran tilawat, AI Islamic scholars, daily prayers, Qibla compass, and complete digital download support.',
+      enterHome: 'Enter Website Home Page',
+      downloadApp: 'Download Website App (APK)',
+      selectLang: 'Select Language / زبان منتخب کریں / اختيار اللغة',
+      badge: 'Official Sacred Digital Gateway'
+    },
+    ur: {
+      title: 'PROJECT TAGDEED',
+      subtitle: 'عالمی اسلامی مرکز اور ڈیجیٹل پورٹل سوٹ',
+      description: 'PROJECT TAGDEED میں خوش آمدید۔ مکہ اور مدینہ کی براہ راست نشریات، قرآن پاک تلاوت، اے آئی اسلامی اسکالرز، روزانہ نماز کے اوقات، قبلہ کمپاس، اور مکمل ڈیجیٹل ڈاؤن لوڈ سسٹم سے لطف اندوز ہوں۔',
+      enterHome: 'ویب سائٹ ہوم پیج پر جائیں',
+      downloadApp: 'ویب سائٹ ایپ ڈاؤن لوڈ کریں (APK)',
+      selectLang: 'زبان منتخب کریں',
+      badge: 'سرکاری مقدس ڈیجیٹل گیٹ وے'
+    },
+    ar: {
+      title: 'PROJECT TAGDEED',
+      subtitle: 'الملاذ الإسلامي العالمي المتكامل وبوابة الخدمات الرقمية',
+      description: 'مرحباً بكم في PROJECT TAGDEED. استمتعوا بالبث المباشر من مكة المكرمة والمدينة المنورة، تلاوة القرآن الكريم، العلماء الأذكياء، مواقيت الصلاة، اتجاه القبلة، والتحميل الرقمي المتكامل.',
+      enterHome: 'الدخول إلى الصفحة الرئيسية',
+      downloadApp: 'تحميل تطبيق الموقع (APK)',
+      selectLang: 'اختيار اللغة',
+      badge: 'البوابة الرقمية الرسمية المعتمدة'
+    }
   };
 
+  const t = content[language] || content.en;
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-white via-red-50/50 to-stone-50 dark:from-[#0f0203] dark:via-[#1a0507] dark:to-[#0f0203] text-slate-900 dark:text-red-50 flex flex-col justify-between selection:bg-red-600 selection:text-white animate-fadeIn relative overflow-hidden">
+    <div className={`min-h-screen bg-black text-white flex flex-col items-center justify-center relative overflow-hidden px-4 py-12 transition-opacity duration-1000 ${isLoaded ? 'opacity-100' : 'opacity-0'} ${language === 'ur' || language === 'ar' ? 'dir-rtl' : 'dir-ltr'}`}>
       
-      {/* Immersive Spiritual Background Elements */}
-      <div className="absolute inset-0 z-0 opacity-20 pointer-events-none">
-        <img 
-          src="https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?auto=format&fit=crop&q=80&w=2400" 
-          alt="Kaaba Sanctuary Backdrop" 
-          className="w-full h-full object-cover object-center filter brightness-110 contrast-125 scale-105"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-white/95 via-red-50/70 to-white dark:from-[#0f0203]/95 dark:via-[#1a0507]/85 dark:to-[#0f0203]"></div>
-      </div>
+      {/* Background Radiance & Glowing Particle Effect Simulation */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-amber-950/40 via-black to-black pointer-events-none" />
+      <div className="absolute top-0 w-full h-[500px] bg-gradient-to-b from-amber-500/15 via-amber-600/5 to-transparent blur-3xl pointer-events-none animate-pulse" />
 
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-red-500/10 rounded-full blur-[160px] pointer-events-none"></div>
-      <div className="absolute bottom-10 left-10 w-96 h-96 bg-red-600/10 rounded-full blur-[120px] pointer-events-none"></div>
+      {/* Floating Glowing Particle Orbs */}
+      <div className="absolute top-1/4 left-1/6 w-72 h-72 bg-amber-500/10 rounded-full blur-3xl pointer-events-none animate-ping" style={{ animationDuration: '6s' }} />
+      <div className="absolute bottom-1/4 right-1/6 w-96 h-96 bg-yellow-500/10 rounded-full blur-3xl pointer-events-none animate-pulse" style={{ animationDuration: '4s' }} />
 
-      {/* Top Entrance Bar with Language Selector */}
-      <header className="relative z-20 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6">
-        <div className="bg-white/90 dark:bg-[#180507]/90 border border-red-200 dark:border-red-900/80 rounded-2xl p-4 backdrop-blur-xl flex flex-wrap items-center justify-between gap-4 shadow-xl shadow-red-500/5">
-          
-          {/* Logo badge */}
-          <div className="flex items-center space-x-3">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-red-600 via-red-700 to-red-800 p-0.5 shadow-lg shadow-red-600/30 flex items-center justify-center">
-              <div className="w-full h-full bg-white dark:bg-[#1a0507] rounded-[10px] flex items-center justify-center">
-                <span className="text-red-600 dark:text-red-400 font-bold text-xs font-arabic tracking-tighter">ميزات</span>
-              </div>
-            </div>
-            <div>
-              <p className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white tracking-wider">{t.brandTitle}</p>
-              <p className="text-[9px] text-red-600 dark:text-red-400 font-medium tracking-widest uppercase">{t.brandSubtitle}</p>
-            </div>
-          </div>
-
-          {/* Prominent Language Switcher right on the Gate */}
-          <div className="flex items-center space-x-1 sm:space-x-2 bg-stone-50 dark:bg-[#120305] p-1.5 rounded-xl border border-red-200 dark:border-red-900/60 shadow-inner">
-            <div className="hidden sm:flex items-center space-x-1 px-2 text-xs font-bold text-red-700 dark:text-red-400">
-              <Globe className="w-3.5 h-3.5" />
-              <span>{t.languageSelectLabel}:</span>
-            </div>
-
-            <button
-              onClick={() => setLanguage('en')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 ${
-                language === 'en'
-                  ? 'bg-red-600 text-white shadow-md font-extrabold'
-                  : 'text-slate-700 dark:text-slate-300 hover:text-red-600 hover:bg-white dark:hover:bg-[#1a0507]'
-              }`}
-            >
-              <span>🇬🇧 English</span>
-            </button>
-
-            <button
-              onClick={() => setLanguage('ur')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 ${
-                language === 'ur'
-                  ? 'bg-red-600 text-white shadow-md font-extrabold'
-                  : 'text-slate-700 dark:text-slate-300 hover:text-red-600 hover:bg-white dark:hover:bg-[#1a0507]'
-              }`}
-            >
-              <span className="font-arabic">🇵🇰 اردو</span>
-            </button>
-
-            <button
-              onClick={() => setLanguage('ar')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 ${
-                language === 'ar'
-                  ? 'bg-red-600 text-white shadow-md font-extrabold'
-                  : 'text-slate-700 dark:text-slate-300 hover:text-red-600 hover:bg-white dark:hover:bg-[#1a0507]'
-              }`}
-            >
-              <span className="font-arabic">🇸🇦 العربية</span>
-            </button>
-          </div>
-
-          {/* Direct Home Link */}
+      {/* Top Header / Language Switcher Bar */}
+      <div className="absolute top-6 right-6 z-20 flex items-center gap-3 bg-slate-900/90 border border-amber-500/40 px-4 py-2 rounded-2xl backdrop-blur-md shadow-2xl transition-all duration-700">
+        <Globe className="w-4 h-4 text-amber-400 animate-spin" style={{ animationDuration: '12s' }} />
+        <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider">{t.selectLang}</span>
+        <div className="flex items-center gap-1 pl-2 border-l border-slate-700">
           <button
-            onClick={handleEnterHome}
-            className="flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 text-white text-xs font-bold transition-all shadow-md shadow-red-600/30"
+            onClick={() => setLanguage('en')}
+            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${language === 'en' ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/30 scale-105' : 'text-slate-400 hover:text-white'}`}
           >
-            <span>{t.enterPortal}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            EN
+          </button>
+          <button
+            onClick={() => setLanguage('ur')}
+            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${language === 'ur' ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/30 scale-105' : 'text-slate-400 hover:text-white'}`}
+          >
+            اردو
+          </button>
+          <button
+            onClick={() => setLanguage('ar')}
+            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${language === 'ar' ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/30 scale-105' : 'text-slate-400 hover:text-white'}`}
+          >
+            عربي
           </button>
         </div>
-      </header>
+      </div>
 
-      {/* Main Introduction Gate Body (White & Red Royal Portal Design) */}
-      <main className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20 text-center space-y-8">
+      {/* Main Hero Intro Container */}
+      <div className="max-w-4xl w-full mx-auto text-center relative z-10 space-y-8 my-auto">
         
-        {/* Sacred Bismillah Badge */}
-        <div className="inline-flex items-center space-x-3 bg-white/95 dark:bg-[#180507]/95 border-2 border-red-500/70 px-8 py-3 rounded-full text-red-600 dark:text-red-400 shadow-xl shadow-red-500/10 backdrop-blur-md">
-          <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping"></span>
-          <span className="font-arabic text-xl sm:text-2xl font-bold tracking-widest">{t.bismillah}</span>
-          <span className="bg-red-600/10 text-red-700 dark:text-red-300 border border-red-500/30 px-3 py-0.5 rounded-full text-[10px] uppercase font-black tracking-widest hidden sm:inline">
-            OFFICIAL GATEWAY
-          </span>
+        {/* Badge */}
+        <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs sm:text-sm font-bold uppercase tracking-widest shadow-xl shadow-amber-500/20 backdrop-blur-md animate-bounce" style={{ animationDuration: '3s' }}>
+          <Sparkles className="w-4 h-4 text-amber-400 animate-spin" style={{ animationDuration: '8s' }} />
+          {t.badge}
         </div>
 
-        {/* Portal Name & Calligraphic Titles */}
+        {/* Title */}
         <div className="space-y-4">
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black bg-gradient-to-r from-red-700 via-red-600 to-red-800 bg-clip-text text-transparent dark:from-red-400 dark:via-red-300 dark:to-white tracking-widest font-sans drop-shadow-sm">
-            {t.brandTitle}
+          <h1 className="text-4xl sm:text-6xl md:text-7xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-amber-600 drop-shadow-2xl font-arabic">
+            {t.title}
           </h1>
-          <p className="text-2xl sm:text-3xl font-extrabold font-arabic text-red-600 dark:text-red-400 tracking-wide drop-shadow-sm">
-            {t.introGateSubtitle}
+          <p className="text-lg sm:text-2xl font-bold text-slate-200 tracking-wide max-w-2xl mx-auto">
+            {t.subtitle}
           </p>
         </div>
 
-        {/* Royal Overview Card */}
-        <div className="max-w-2xl mx-auto bg-white/95 dark:bg-[#180507]/95 border-2 border-red-200 dark:border-red-900/60 rounded-3xl p-8 sm:p-10 backdrop-blur-xl shadow-2xl shadow-red-500/5 space-y-6 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-red-500/10 rounded-full blur-2xl pointer-events-none"></div>
+        {/* Description */}
+        <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
+          {t.description}
+        </p>
 
-          <p className="text-base sm:text-lg text-slate-700 dark:text-slate-200 leading-relaxed font-light relative z-10">
-            {t.introGateDescription}
-          </p>
+        {/* Action Buttons with Direct Website App Download Link & Enter Home */}
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-6">
+          <button
+            onClick={() => setCurrentPortal('home')}
+            className="w-full sm:w-auto flex items-center justify-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-extrabold text-sm sm:text-base uppercase tracking-wider shadow-2xl shadow-amber-500/30 transform hover:-translate-y-1 transition-all duration-300 cursor-pointer"
+          >
+            <span>{t.enterHome}</span>
+            <ArrowRight className="w-5 h-5" />
+          </button>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs font-semibold text-red-700 dark:text-red-300 relative z-10">
-            <div className="bg-red-50/60 dark:bg-[#120305] border border-red-200/80 dark:border-red-900/60 p-3 rounded-2xl flex items-center space-x-2.5 text-left">
-              <CheckCircle2 className="w-4 h-4 text-red-600 shrink-0" />
-              <span className="text-slate-800 dark:text-slate-200">24/7 Live Makkah & Madinah Streams</span>
-            </div>
-            <div className="bg-red-50/60 dark:bg-[#120305] border border-red-200/80 dark:border-red-900/60 p-3 rounded-2xl flex items-center space-x-2.5 text-left">
-              <CheckCircle2 className="w-4 h-4 text-red-600 shrink-0" />
-              <span className="text-slate-800 dark:text-slate-200">Holy Quran with World Imams</span>
-            </div>
-            <div className="bg-red-50/60 dark:bg-[#120305] border border-red-200/80 dark:border-red-900/60 p-3 rounded-2xl flex items-center space-x-2.5 text-left">
-              <CheckCircle2 className="w-4 h-4 text-red-600 shrink-0" />
-              <span className="text-slate-800 dark:text-slate-200">Hisnul Muslim Authentic Duas</span>
-            </div>
-            <div className="bg-red-50/60 dark:bg-[#120305] border border-red-200/80 dark:border-red-900/60 p-3 rounded-2xl flex items-center space-x-2.5 text-left">
-              <CheckCircle2 className="w-4 h-4 text-red-600 shrink-0" />
-              <span className="text-slate-800 dark:text-slate-200">Gemini AI Islamic Scholar Assistant</span>
-            </div>
-          </div>
+          <a
+            href={apkDownloadUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full sm:w-auto flex items-center justify-center gap-3 px-8 py-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border-2 border-amber-500/60 text-amber-300 font-extrabold text-sm sm:text-base uppercase tracking-wider shadow-2xl shadow-amber-500/20 transform hover:-translate-y-1 transition-all duration-300 cursor-pointer relative group"
+          >
+            <div className="absolute inset-0 rounded-2xl bg-amber-500/10 blur-md group-hover:bg-amber-500/25 transition-all" />
+            <Smartphone className="w-5 h-5 text-amber-400 relative z-10 animate-pulse" />
+            <span className="relative z-10">{t.downloadApp}</span>
+            <ExternalLink className="w-4 h-4 text-amber-400 relative z-10" />
+          </a>
         </div>
 
-        {/* The Grand "ENTER SANCTUARY & HOME PAGE" Launch CTA + APK Download */}
-        <div className="pt-6 flex flex-col items-center space-y-4">
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto">
-            <button
-              onClick={handleEnterHome}
-              className="w-full sm:w-auto px-10 sm:px-14 py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-red-600 via-red-700 to-red-800 hover:from-red-500 hover:to-red-700 text-white font-black text-sm sm:text-base uppercase tracking-widest shadow-[0_0_40px_rgba(220,38,38,0.35)] transform hover:scale-105 active:scale-95 transition-all flex items-center justify-center space-x-3.5 border-2 border-red-400 cursor-pointer"
-            >
-              <Sparkles className="w-5 h-5 text-white animate-bounce" />
-              <span>{t.introGateEnterBtn}</span>
-              <ArrowRight className="w-5 h-5 text-white" />
-            </button>
+      </div>
 
-            <a
-              href="https://median.co/share/zpaqenn#apk"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto px-8 py-4 sm:py-5 rounded-2xl bg-[#141414] hover:bg-[#1f1f1f] border-2 border-red-600 text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-xl transform hover:scale-105 active:scale-95 transition-all flex items-center justify-center space-x-2.5 cursor-pointer"
-            >
-              <Download className="w-4 h-4 text-red-500 animate-pulse" />
-              <span>DOWNLOAD APP (APK)</span>
-            </a>
-          </div>
-          
-          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-            {language === 'ur' ? 'کلک کریں اور تمام اسلامی پورٹلز کا تجربہ کریں یا اینڈرائیڈ APK ڈاؤن لوڈ کریں' : language === 'ar' ? 'انقر للدخول مباشرة إلى الصفحة الرئيسية واستكشاف البوابات أو تحميل التطبيق' : 'Enter the complete platform or download the official Android APK directly'}
-          </p>
-        </div>
-
-      </main>
-
-      {/* Footer copyright */}
-      <footer className="relative z-10 py-6 border-t border-red-100 dark:border-red-950/60 text-center text-xs text-slate-500">
-        <p>© 2026 ISLAMIC CONTENT FEATURES. All rights reserved. Primary Notifications Email: sheikhabdulbasit585@gmail.com</p>
-      </footer>
+      {/* Footer copyright on intro gate */}
+      <div className="absolute bottom-6 text-center text-[10px] text-neutral-500 font-mono uppercase tracking-widest">
+        © 2027 PROJECT TAGDEED. ALL RIGHTS RESERVED.
+      </div>
 
     </div>
   );

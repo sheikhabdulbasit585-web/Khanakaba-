@@ -489,32 +489,34 @@ export function QaaMcqHubPortal() {
 
                   {/* Question */}
                   <div className="space-y-4">
-                    <h3 className="text-xl md:text-2xl font-bold text-gray-900 font-serif leading-snug">
-                      {quizQuestions[currentQuizIndex]?.question}
+                    <h3 className={`text-xl md:text-2xl font-bold text-gray-900 leading-snug ${language === 'ur' ? 'font-arabic text-right' : 'font-serif'}`}>
+                      {language === 'ur' ? (quizQuestions[currentQuizIndex]?.questionUrdu || quizQuestions[currentQuizIndex]?.question) : quizQuestions[currentQuizIndex]?.question}
                     </h3>
 
                     {/* Options */}
                     <div className="space-y-3 pt-2">
                       {quizQuestions[currentQuizIndex]?.options.map((option, idx) => {
-                        const qId = quizQuestions[currentQuizIndex].id;
-                        const isSelected = selectedAnswers[qId] === option;
+                        const q = quizQuestions[currentQuizIndex];
+                        const qId = q.id;
+                        const optDisplay = language === 'ur' && q.optionsUrdu?.[idx] ? q.optionsUrdu[idx] : option;
+                        const isSelected = selectedAnswers[qId] === option || selectedAnswers[qId] === optDisplay;
                         return (
                           <button
                             key={idx}
-                            onClick={() => handleSelectMcqOption(qId, option)}
-                            className={`w-full text-left p-4 rounded-xl border transition-all flex items-center justify-between ${
+                            onClick={() => handleSelectMcqOption(qId, optDisplay)}
+                            className={`w-full text-left rtl:text-right p-4 rounded-xl border transition-all flex items-center justify-between ${
                               isSelected 
                                 ? 'bg-emerald-600 text-white border-emerald-600 shadow-md font-medium' 
                                 : 'bg-gray-50 hover:bg-gray-100 border-gray-200 text-gray-800'
                             }`}
                           >
                             <div className="flex items-center gap-3">
-                              <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
+                              <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                                 isSelected ? 'bg-white text-emerald-800' : 'bg-gray-200 text-gray-700'
-                              }`}>
-                                {String.fromCharCode(65 + idx)}
+                              } ${language === 'ur' ? 'font-arabic' : ''}`}>
+                                {language === 'ur' ? ['الف', 'ب', 'ج', 'د'][idx] : String.fromCharCode(65 + idx)}
                               </span>
-                              <span>{option}</span>
+                              <span className={language === 'ur' ? 'font-arabic font-semibold text-base' : ''}>{optDisplay}</span>
                             </div>
                             {isSelected && <CheckCircle2 className="w-5 h-5 text-amber-300 flex-shrink-0" />}
                           </button>
@@ -570,7 +572,7 @@ export function QaaMcqHubPortal() {
                   <div className="bg-emerald-50 rounded-2xl p-6 border border-emerald-200 max-w-sm mx-auto space-y-2">
                     <p className="text-sm font-semibold text-emerald-800">Your Final Score</p>
                     <div className="text-4xl font-extrabold text-emerald-900">
-                      {quizQuestions.reduce((acc, q) => acc + (selectedAnswers[q.id] === q.correctAnswer ? 1 : 0), 0)} / {quizQuestions.length}
+                      {quizQuestions.reduce((acc, q) => acc + (selectedAnswers[q.id] === q.correctAnswer || selectedAnswers[q.id] === q.correctAnswerUrdu ? 1 : 0), 0)} / {quizQuestions.length}
                     </div>
                     <p className="text-xs text-emerald-700">
                       May Allah increase you in beneficial knowledge and wisdom.

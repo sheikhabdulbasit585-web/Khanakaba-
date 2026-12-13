@@ -1,8 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import { HadithItem } from '../types';
 import { get10000Hadiths, TOTAL_HADITHS_COUNT } from '../data/hadithData';
-import { BookOpen, Search, Heart, Share2, Sparkles, Filter, Bookmark, Copy, Check } from 'lucide-react';
+import { BookOpen, Search, Heart, Share2, Sparkles, Filter, Bookmark, Copy, Check, Download, FileText } from 'lucide-react';
 import { sendEmailNotification } from '../utils/emailService';
+import jsPDF from 'jspdf';
 
 export const HadithPortal: React.FC = () => {
   const [selectedBook, setSelectedBook] = useState<string>('All');
@@ -11,6 +12,12 @@ export const HadithPortal: React.FC = () => {
   const [page, setPage] = useState<number>(1);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [notificationMsg, setNotificationMsg] = useState<string | null>(null);
+
+  const showNotification = (msg: string) => {
+    setNotificationMsg(msg);
+    setTimeout(() => setNotificationMsg(null), 3000);
+  };
 
   const pageSize = 20;
   const allHadiths = useMemo(() => get10000Hadiths(), []);
@@ -57,9 +64,93 @@ export const HadithPortal: React.FC = () => {
     setTimeout(() => setCopiedId(null), 2500);
   };
 
+  const handleDownloadFilteredPdf = () => {
+    const doc = new jsPDF();
+    let y = 15;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(14);
+    doc.text("PROJECT TAGDEED - HADITH COLLECTION REPORT", 14, y);
+    y += 8;
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Filters: Book - ${selectedBook} | Topic - ${selectedTopic} | Matching Results: ${filteredHadiths.length}`, 14, y);
+    y += 10;
+
+    filteredHadiths.slice(0, 40).forEach((h, index) => {
+      if (y > 270) {
+        doc.addPage();
+        y = 15;
+      }
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.text(`${index + 1}. ${h.book} (#${h.hadithNumber}) [Topic: ${h.topic}]`, 14, y);
+      y += 5;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.text(`Narrator: ${h.narrator}`, 14, y);
+      y += 4;
+      doc.text(`Urdu: ${h.urdu.substring(0, 110)}...`, 14, y);
+      y += 4;
+      doc.text(`English: ${h.english.substring(0, 120)}...`, 14, y);
+      y += 8;
+    });
+
+    doc.save(`Hadith_Report_${selectedBook}_${selectedTopic}.pdf`);
+    showNotification("Filtered Hadith search results downloaded as PDF successfully!");
+  };
+
+  const handleDownloadSinglePdf = (h: HadithItem) => {
+    const doc = new jsPDF();
+    let y = 20;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(14);
+    doc.text(`Hadith Card: ${h.book} #${h.hadithNumber}`, 14, y);
+    y += 8;
+    doc.setFontSize(10);
+    doc.text(`Topic: ${h.topic} | Narrator: ${h.narrator}`, 14, y);
+    y += 12;
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text("Arabic Text:", 14, y);
+    y += 6;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.text(h.arabic, 14, y, { maxWidth: 180 });
+    y += 20;
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text("Urdu Translation:", 14, y);
+    y += 6;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9.5);
+    doc.text(h.urdu, 14, y, { maxWidth: 180 });
+    y += 25;
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text("English Translation:", 14, y);
+    y += 6;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9.5);
+    doc.text(h.english, 14, y, { maxWidth: 180 });
+
+    doc.save(`Hadith_${h.book}_${h.hadithNumber}.pdf`);
+    showNotification(`Hadith #${h.hadithNumber} downloaded as formatted PDF!`);
+  };
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 relative">
       
+      {/* Toast Notification */}
+      {notificationMsg && (
+        <div className="fixed bottom-8 right-8 z-50 bg-slate-900 border border-amber-500 text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center space-x-3 text-xs font-bold animate-fadeIn">
+          <Check className="w-4 h-4 text-amber-400 shrink-0" />
+          <span>{notificationMsg}</span>
+        </div>
+      )}
+
       {/* Header */}
       <div className="text-center max-w-3xl mx-auto space-y-3">
         <div className="inline-flex items-center space-x-2 bg-amber-500/10 border border-amber-500/40 px-5 py-2 rounded-full text-amber-300 text-xs font-bold shadow-lg">
@@ -105,20 +196,30 @@ export const HadithPortal: React.FC = () => {
           </div>
         </div>
 
-        {/* Topic Filter */}
-        <div className="flex items-center space-x-2 overflow-x-auto pt-2 border-t border-slate-800">
-          <span className="text-xs text-slate-400 font-bold whitespace-nowrap">Topic:</span>
-          {topicsList.map(t => (
-            <button
-              key={t}
-              onClick={() => { setSelectedTopic(t); setPage(1); }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-                selectedTopic === t ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30' : 'bg-slate-950 text-slate-300 hover:bg-slate-800 border border-emerald-950'
-              }`}
-            >
-              {t}
-            </button>
-          ))}
+        {/* Topic Filter & PDF Download Button */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-2 border-t border-slate-800">
+          <div className="flex items-center space-x-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
+            <span className="text-xs text-slate-400 font-bold whitespace-nowrap">Topic:</span>
+            {topicsList.map(t => (
+              <button
+                key={t}
+                onClick={() => { setSelectedTopic(t); setPage(1); }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
+                  selectedTopic === t ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30' : 'bg-slate-950 text-slate-300 hover:bg-slate-800 border border-emerald-950'
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={handleDownloadFilteredPdf}
+            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center space-x-2 shadow-lg shadow-amber-500/20 hover:from-amber-400 transition-all cursor-pointer shrink-0"
+          >
+            <Download className="w-4 h-4" />
+            <span>Download Filtered PDF Report</span>
+          </button>
         </div>
       </div>
 
@@ -146,6 +247,14 @@ export const HadithPortal: React.FC = () => {
               </div>
               <div className="flex items-center space-x-2">
                 <button
+                  onClick={() => handleDownloadSinglePdf(h)}
+                  className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 hover:text-amber-300 transition-colors flex items-center space-x-1 text-xs"
+                  title="Download Hadith Card as PDF"
+                >
+                  <FileText className="w-4 h-4 text-amber-400" />
+                  <span className="hidden sm:inline">PDF Card</span>
+                </button>
+                <button
                   onClick={() => copyHadith(h)}
                   className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 hover:text-amber-300 transition-colors flex items-center space-x-1 text-xs"
                   title="Copy Hadith"
@@ -165,16 +274,25 @@ export const HadithPortal: React.FC = () => {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <p className="text-xs font-bold text-amber-400">Narrated by: {h.narrator}</p>
-              <div className="bg-slate-950 p-6 rounded-2xl border border-emerald-950 text-right">
-                <p className="font-arabic text-xl sm:text-2xl text-emerald-200 leading-loose">{h.arabic}</p>
+            <div className="space-y-4">
+              <div className="text-right font-arabic text-xl sm:text-2xl text-amber-300 leading-loose">
+                {h.arabic}
+              </div>
+
+              <div className="p-4 rounded-2xl bg-emerald-950/30 border border-emerald-900/40 text-emerald-200 text-sm leading-relaxed font-serif">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 block mb-1">Urdu Translation (اردو ترجمہ):</span>
+                {h.urdu}
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-slate-200 text-xs sm:text-sm leading-relaxed font-light">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 block mb-1">English Translation:</span>
+                {h.english}
               </div>
             </div>
 
-            <div className="space-y-3 pt-2">
-              <p className="text-sm font-arabic text-amber-200/90 leading-relaxed">{h.urdu}</p>
-              <p className="text-xs text-slate-300 leading-relaxed">{h.english}</p>
+            <div className="flex items-center justify-between pt-2 text-[11px] text-slate-400">
+              <span className="italic">Narrator: <strong className="text-slate-300">{h.narrator}</strong></span>
+              <span className="text-emerald-400 font-medium">Authentic Sahih Reference</span>
             </div>
           </div>
         ))}
@@ -184,19 +302,19 @@ export const HadithPortal: React.FC = () => {
       {totalPages > 1 && (
         <div className="flex items-center justify-center space-x-3 pt-6">
           <button
-            onClick={() => { setPage(prev => Math.max(prev - 1, 1)); window.scrollTo({ top: 400, behavior: 'smooth' }); }}
+            onClick={() => setPage(p => Math.max(p - 1, 1))}
             disabled={page === 1}
-            className="px-5 py-2.5 rounded-xl bg-slate-900 border border-emerald-900 text-xs font-bold text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+            className="px-5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 text-xs font-bold disabled:opacity-40 hover:bg-slate-800 transition-colors"
           >
             Previous Page
           </button>
-          <span className="text-xs text-amber-400 font-bold">
+          <span className="text-xs text-slate-400 font-bold">
             Page {page} of {totalPages}
           </span>
           <button
-            onClick={() => { setPage(prev => Math.min(prev + 1, totalPages)); window.scrollTo({ top: 400, behavior: 'smooth' }); }}
+            onClick={() => setPage(p => Math.min(p + 1, totalPages))}
             disabled={page === totalPages}
-            className="px-5 py-2.5 rounded-xl bg-slate-900 border border-emerald-900 text-xs font-bold text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+            className="px-5 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 text-xs font-bold disabled:opacity-40 hover:bg-slate-800 transition-colors"
           >
             Next Page
           </button>
