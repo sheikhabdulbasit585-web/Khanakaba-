@@ -50,6 +50,8 @@ import { IslamicAppsContentPortal } from './portals/IslamicAppsContentPortal';
 import { DailyIslamicQuotePortal } from './portals/DailyIslamicQuotePortal';
 import { DownloadSystemPortal } from './portals/DownloadSystemPortal';
 import { IslamicKnowledgeHubPortal } from './portals/IslamicKnowledgeHubPortal';
+import { IslamicMediaCollectionPortal } from './portals/IslamicMediaCollectionPortal';
+import { IslamicDigitalWorldPortal } from './portals/IslamicDigitalWorldPortal';
 import { IntroGatePortal } from './portals/IntroGatePortal';
 import { GeminiApiKeyModal } from './components/GeminiApiKeyModal';
 
@@ -241,7 +243,7 @@ export default function App() {
         {currentPortal === 'quiz' && <IslamicQuizPortal />}
         {currentPortal === 'hadith' && <HadithPortal />}
         {currentPortal === 'ai-content' && <AiIslamicContentPortal />}
-        {currentPortal === 'ai-dream' && <AiDreamInterpreterPortal />}
+        {currentPortal === 'ai-dream' && <AiDreamInterpreterPortal setCurrentPortal={setCurrentPortal} />}
         {currentPortal === 'zakat' && <ZakatCalculatorPortal />}
         {currentPortal === 'eid' && <EidPortal />}
         {currentPortal === 'qa-mcq-hub' && <QaaMcqHubPortal />}
@@ -281,6 +283,12 @@ export default function App() {
         )}
         {currentPortal === 'islamic-knowledge-hub' && (
           <IslamicKnowledgeHubPortal setCurrentPortal={setCurrentPortal} />
+        )}
+        {currentPortal === 'islamic-media-collection' && (
+          <IslamicMediaCollectionPortal setCurrentPortal={setCurrentPortal} />
+        )}
+        {currentPortal === 'islamic-digital-world' && (
+          <IslamicDigitalWorldPortal setCurrentPortal={setCurrentPortal} />
         )}
       </main>
 

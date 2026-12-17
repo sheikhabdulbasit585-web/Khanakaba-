@@ -5,7 +5,7 @@ import {
   Trophy, Search, ShieldCheck, Bot, Building2, Globe, Compass, 
   Heart, Sun, Star, CheckCircle2, Smartphone, Quote, Download, Mic,
   Image as ImageIcon, History, Newspaper, User, Mail, Info, Shield, HelpCircle,
-  ExternalLink, Layers, PlayCircle, X, Check, Activity, Book
+  ExternalLink, Layers, PlayCircle, X, Check, Activity, Book, Film
 } from 'lucide-react';
 import { TRANSLATIONS } from '../utils/translations';
 import { GeminiChatWidget } from '../components/GeminiChatWidget';
@@ -38,9 +38,6 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
   const [globalSearchQuery, setGlobalSearchQuery] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
-  const [showAllRunningFeaturesModal, setShowAllRunningFeaturesModal] = useState(false);
-  const [modalCategoryFilter, setModalCategoryFilter] = useState<string>('all');
-  const [modalSearchQuery, setModalSearchQuery] = useState<string>('');
   const [showThreeLinesMenu, setShowThreeLinesMenu] = useState<boolean>(false);
   const [showGeminiChat, setShowGeminiChat] = useState<boolean>(false);
 
@@ -144,8 +141,8 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
     { id: 'admin', title: 'Admin Panel & Latency Suite', category: 'legal', desc: 'Administrator dashboard with real-time latency graphs and message triage', icon: <Shield className="w-4 h-4 text-rose-400" />, badge: 'Admin Portal' }
   ];
 
-  // Exactly the 12 upgraded portals in order with complete running features
-  const exact12Portals: PortalSectionItem[] = [
+  // Exactly the 14 upgraded portals in order with complete running features
+  const all14Portals: PortalSectionItem[] = [
     { 
       id: 'live-kaaba', 
       title: '𝑳𝑰𝑽𝑬 𝑲𝑯𝑨𝑵𝑨 𝑲𝑨𝑩𝑨 𝑪𝑶𝑳𝑳𝑬𝑪𝑻𝑰𝑶𝑵', 
@@ -204,11 +201,37 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
       ]
     },
     { 
+      id: 'islamic-media-collection', 
+      title: '𝑳𝑰𝑽𝑬 𝑰𝑺𝑳𝑨𝑴𝑰𝑪 𝑴𝑬𝑫𝑰𝑨 𝑪𝑶𝑳𝑳𝑬𝑪𝑻𝑰𝑶𝑵', 
+      desc: 'Kids Islamic Videos & Educational Media Library. Watch verified long-form Islamic children cartoons, Quran lessons, and Prophet stories.', 
+      icon: <Film className="w-6 h-6 text-white animate-pulse" />, 
+      badge: 'Portal #05 • Kids Media',
+      runningFeatures: [
+        { label: 'Kids Islamic Educational Videos (10 Videos)', portalId: 'islamic-media-collection', badge: '10 Videos' },
+        { label: 'Prophet Stories & Moral Lessons', portalId: 'islamic-media-collection', badge: 'Stories' },
+        { label: 'Quran & Arabic Learning for Kids', portalId: 'islamic-media-collection', badge: 'Quran Kids' },
+        { label: 'Website Integrated Video Player', portalId: 'islamic-media-collection', badge: 'HD Play' }
+      ]
+    },
+    { 
+      id: 'islamic-digital-world', 
+      title: '𝑰𝑺𝑳𝑨𝑴𝑰𝑪 𝑫𝑰𝑮𝑰𝑻𝑨𝑳 𝑾𝑶𝑹𝑳𝑫', 
+      desc: 'One Platform – All Islamic Digital Services. Comprehensive digital dashboard featuring AI assistance, Quran learning, daily worship tools, history, and personal dashboard.', 
+      icon: <Globe className="w-6 h-6 text-white animate-pulse" />, 
+      badge: 'Portal #06 • Digital Center',
+      runningFeatures: [
+        { label: 'AI Islamic Assistant & Translator', portalId: 'islamic-digital-world', badge: 'AI Services' },
+        { label: 'Quran Memorization & Courses', portalId: 'islamic-digital-world', badge: 'Learning' },
+        { label: 'Prayer Times, Qibla & Tasbeeh', portalId: 'islamic-digital-world', badge: 'Worship' },
+        { label: 'Kids Zone, History & Community Hub', portalId: 'islamic-digital-world', badge: '20 Features' }
+      ]
+    },
+    { 
       id: 'hadith', 
       title: '𝑩𝑬𝑺𝑻 𝑯𝑨𝑫𝑰𝑻𝑯 𝑪𝑶𝑳𝑳𝑬𝑪𝑻𝑰𝑶𝑵', 
       desc: 'Search through 10,000 verified Hadiths across Sahih Bukhari, Muslim, Tirmidhi, with Daily Hadith AI and Daily Quotes.', 
       icon: <BookOpen className="w-6 h-6 text-white" />, 
-      badge: 'Portal #05 • 10k Hadiths',
+      badge: 'Portal #07 • 10k Hadiths',
       runningFeatures: [
         { label: '10,000 Verified Hadith Search', portalId: 'hadith', badge: '10k Hadiths' },
         { label: 'Daily Hadith (Gemini AI Scholar)', portalId: 'daily-hadith', badge: 'Daily Hadith' },
@@ -221,7 +244,7 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
       title: '𝑯𝑰𝑺𝑵𝑼𝑳 𝑴𝑼𝑺𝑳𝑰𝑴 𝑪𝑶𝑳𝑳𝑬𝑪𝑻𝑰𝑶𝑵', 
       desc: 'Complete authentic daily supplications, morning & evening azkar, and protection prayers by Sheikh Saeed Al-Qahtani.', 
       icon: <ShieldCheck className="w-6 h-6 text-white" />, 
-      badge: 'Portal #06 • Duas',
+      badge: 'Portal #08 • Duas',
       runningFeatures: [
         { label: 'Morning & Evening Azkar', portalId: 'hisnul-muslim', badge: 'Daily Azkar' },
         { label: 'Fortress Protection Prayers', portalId: 'hisnul-muslim', badge: 'Fortress' },
@@ -234,7 +257,7 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
       title: '𝑫𝑰𝑮𝑰𝑻𝑨𝑳 𝑻𝑨𝑺𝑩𝑬𝑬𝑯 𝑪𝑶𝑳𝑳𝑬𝑪𝑻𝑰𝑶𝑵', 
       desc: 'Interactive Dhikr counter with bead haptics and Zen mode, plus live visual GPS Qibla compass alignment and Zakat calculator.', 
       icon: <Disc className="w-6 h-6 text-white" />, 
-      badge: 'Portal #07 • Tasbeeh & Qibla',
+      badge: 'Portal #09 • Tasbeeh & Qibla',
       runningFeatures: [
         { label: 'Digital Tasbeeh & Dhikr Counter', portalId: 'tasbeeh', badge: 'Counter' },
         { label: 'Visual GPS Qibla Compass', portalId: 'tasbeeh', badge: 'GPS Compass' },
@@ -248,7 +271,7 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
       title: '𝑰𝑺𝑳𝑨𝑴𝑰𝑪 𝑪𝑶𝑵𝑻𝑬𝑵𝑻 𝑪𝑶𝑳𝑳𝑬𝑪𝑻𝑰𝑶𝑵', 
       desc: 'Create beautiful Islamic posts, Quranic verse graphic banners, Hadith reminders, and social media quotes.', 
       icon: <Sparkles className="w-6 h-6 text-white" />, 
-      badge: 'Portal #08 • Studio',
+      badge: 'Portal #10 • Studio',
       runningFeatures: [
         { label: 'Ayah Graphic Poster Creator', portalId: 'islamic-content-studio', badge: 'Poster' },
         { label: 'Hadith Social Card Maker', portalId: 'islamic-content-studio', badge: 'Social' },
@@ -262,7 +285,7 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
       title: '𝑰𝑺𝑳𝑨𝑴𝑰𝑪 𝑸𝑼𝑰𝒁 𝑪𝑶𝑳𝑳𝑬𝑪𝑻𝑰𝑶𝑵', 
       desc: 'Test your Islamic general knowledge with interactive quizzes (2,000 MCQs in Urdu & English), study guide notes, and Q&A knowledge hub.', 
       icon: <Trophy className="w-6 h-6 text-white" />, 
-      badge: 'Portal #09 • Quiz Hub',
+      badge: 'Portal #11 • Quiz Hub',
       runningFeatures: [
         { label: 'Interactive Quiz Challenge (Urdu/English)', portalId: 'quiz', badge: '2,000 MCQs' },
         { label: 'Test Prep & Islamic Reading Notes', portalId: 'quiz', badge: 'Study Guide' },
@@ -276,7 +299,7 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
       title: '𝑲𝑵𝑶𝑾𝑳𝑬𝑫𝑮𝑬 𝑪𝑶𝑳𝑳𝑬𝑪𝑻𝑰𝑶𝑵 𝑭𝑶𝑹 𝑰𝑺𝑳𝑨𝑴', 
       desc: 'Comprehensive Islamic education portal featuring infinite scrolling articles, AI learning assistant, study plans, and personal library.', 
       icon: <Book className="w-6 h-6 text-white" />, 
-      badge: 'Portal #10 • Knowledge Hub',
+      badge: 'Portal #12 • Knowledge Hub',
       runningFeatures: [
         { label: 'Infinite Scroll Articles & Pagination', portalId: 'islamic-knowledge-hub', badge: 'Infinite Scroll' },
         { label: 'AI Learning Assistant & Study Plans', portalId: 'islamic-knowledge-hub', badge: 'AI Learning' },
@@ -290,7 +313,7 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
       title: '𝑨𝑰 𝑫𝑹𝑬𝑨𝑴 𝑪𝑶𝑳𝑳𝑬𝑪𝑻𝑰𝑶𝑵', 
       desc: 'Classical dream interpretation by Ibn Sirin principles, Gemini AI Islamic Scholar chat, global Islamic news, and 100+ Islamic encyclopedia features.', 
       icon: <Sparkles className="w-6 h-6 text-white" />, 
-      badge: 'Portal #11 • AI Feature',
+      badge: 'Portal #13 • AI Feature',
       runningFeatures: [
         { label: 'Islamic Dream Interpretation', portalId: 'ai-dream', badge: 'Dream AI' },
         { label: 'Gemini AI Islamic Scholar Chat', portalId: 'ai-chat', badge: 'AI Scholar' },
@@ -301,13 +324,13 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
     { 
       id: 'islamic-apps-content', 
       title: '𝑩𝑬𝑺𝑻 𝑰𝑺𝑳𝑨𝑴𝑰𝑪 𝑨𝑷𝑷 𝑪𝑶𝑳𝑳𝑬𝑪𝑻𝑰𝑶𝑵', 
-      desc: 'Explore verified Islamic apps from Google Play Store, download the official standalone Android APK, and access all 42+ portals.', 
+      desc: 'Explore verified Islamic apps from Google Play Store, download the official standalone Android APK, and access all portals.', 
       icon: <Smartphone className="w-6 h-6 text-white" />, 
-      badge: 'Portal #12 • Official APK',
+      badge: 'Portal #14 • Official APK',
       runningFeatures: [
         { label: 'Verified Islamic Play Store Apps', portalId: 'islamic-apps-content', badge: 'Apps' },
         { label: 'Download Standalone Android APK', isExternal: true, link: 'https://median.co/share/yeqoork#apk', badge: 'APK' },
-        { label: 'All Portals Live Directory (42+)', portalId: 'all-portals-live', badge: 'Directory' },
+        { label: 'All Portals Live Directory', portalId: 'all-portals-live', badge: 'Directory' },
         { label: 'Universal Islamic Downloads System', portalId: 'downloads', badge: 'Downloads' }
       ]
     },
@@ -316,7 +339,7 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
       title: '𝑺𝑼𝑷𝑷𝑶𝑹𝑻 𝑨𝑮𝑬𝑵𝑪𝒀 𝑭𝑶𝑹 𝑨𝑫𝑴𝑰𝑵', 
       desc: 'Support platform operations (Sadaqah Jariyah), send direct messages, WhatsApp admin, user profiles, privacy policy, and terms.', 
       icon: <Mail className="w-6 h-6 text-white" />, 
-      badge: 'Portal #13 • Support & Legal',
+      badge: 'Portal #15 • Support & Legal',
       runningFeatures: [
         { label: 'Sadaqah Jariyah Support Us', portalId: 'support', badge: 'Sadaqah' },
         { label: 'Direct Contact & WhatsApp Admin', portalId: 'contact', badge: 'WhatsApp' },
@@ -329,7 +352,7 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
     }
   ];
 
-  const filteredPortals = exact12Portals.filter(p => {
+  const filteredPortals = all14Portals.filter(p => {
     if (!globalSearchQuery.trim()) return true;
     const q = globalSearchQuery.toLowerCase();
     const matchesTitleOrDesc = p.title.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q);
@@ -347,13 +370,7 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
     }
   };
 
-  const filteredModalFeatures = masterRunningFeaturesList.filter(item => {
-    const matchCat = modalCategoryFilter === 'all' || item.category === modalCategoryFilter;
-    const matchSearch = !modalSearchQuery.trim() || 
-      item.title.toLowerCase().includes(modalSearchQuery.toLowerCase()) || 
-      item.desc.toLowerCase().includes(modalSearchQuery.toLowerCase());
-    return matchCat && matchSearch;
-  });
+
 
   return (
     <div className="min-h-screen bg-black text-white space-y-8 sm:space-y-12 pb-32 animate-fadeIn font-sans">
@@ -366,27 +383,18 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
               <div className="flex items-center space-x-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
                 <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
-                  ALL 42+ RUNNING FEATURES ACTIVE & VERIFIED
+                  OFFICIAL PORTAL SUITE ACTIVE & VERIFIED
                 </span>
               </div>
               <h1 className="text-2xl sm:text-4xl font-black text-white uppercase tracking-wider">
-                Official Portal Section (12 Core Portals)
+                PROJECT TAJDEED — 13 STYLISH PORTALS
               </h1>
               <p className="text-xs sm:text-sm text-neutral-400 max-w-2xl leading-relaxed">
-                All 12 primary verified portals arranged in order. All 42+ remaining features, tools, and services are actively running under their respective portal sections below.
+                Explore all 13 authentic Islamic digital portals arranged below with premium design and secure features.
               </p>
             </div>
 
-            {/* Quick Action Button to Open All Running Features Directory */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto shrink-0">
-              <button
-                onClick={() => setShowAllRunningFeaturesModal(true)}
-                className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center space-x-2 shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
-              >
-                <Activity className="w-4 h-4 text-slate-950 animate-pulse" />
-                <span>🚀 View All 42 Running Features</span>
-              </button>
-
               <button
                 onClick={() => { setCurrentPortal('admin'); window.scrollTo(0, 0); }}
                 className="px-5 py-3.5 rounded-xl bg-[#161616] hover:bg-neutral-800 border border-neutral-700 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-2 transition-all cursor-pointer"
@@ -479,9 +487,11 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
             <div
               key={portal.id}
               onClick={() => { setCurrentPortal(portal.id); window.scrollTo(0, 0); }}
-              className="border border-neutral-800 hover:border-emerald-500 rounded-2xl p-6 bg-[#0d0d0d] shadow-lg hover:shadow-2xl hover:shadow-emerald-500/20 transform hover:-translate-y-2 transition-all duration-300 cursor-pointer group flex flex-col justify-between space-y-5"
+              className="border border-neutral-800 hover:border-emerald-400 rounded-2xl p-6 bg-[#0d0d0d] shadow-lg hover:shadow-2xl hover:shadow-emerald-500/40 hover:ring-2 hover:ring-emerald-500/50 transform hover:scale-[1.03] hover:-translate-y-2.5 transition-all duration-300 cursor-pointer group flex flex-col justify-between space-y-5 relative overflow-hidden"
             >
-              <div className="space-y-4">
+              <div className="absolute -right-12 -top-12 w-32 h-32 bg-emerald-500/5 rounded-full blur-2xl group-hover:bg-emerald-500/15 transition-all pointer-events-none" />
+              
+              <div className="space-y-4 relative z-10">
                 <div className="flex items-center justify-between">
                   <div className="w-12 h-12 rounded-xl bg-neutral-900 flex items-center justify-center border border-neutral-800 text-white group-hover:scale-110 group-hover:bg-white group-hover:text-black transition-all shadow-sm">
                     {portal.icon}
@@ -526,10 +536,13 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-neutral-800 flex items-center justify-between text-xs font-bold">
+              <div className="pt-4 border-t border-neutral-800 flex items-center justify-between text-xs font-bold relative z-10">
                 <span className="text-neutral-300 group-hover:text-white flex items-center space-x-1.5 uppercase tracking-wider text-[11px] font-black">
                   <span>OPEN COMPLETE PORTAL</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1.5 transition-transform" />
+                </span>
+                <span className="text-[10px] font-bold text-emerald-400 group-hover:underline">
+                  Launch →
                 </span>
               </div>
             </div>
@@ -582,137 +595,7 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
         </div>
       </section>
 
-      {/* Modal: All 42 Running Features Directory & Direct Launcher */}
-      {showAllRunningFeaturesModal && (
-        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto animate-fadeIn">
-          <div className="bg-[#0e0e0e] border border-neutral-700 rounded-3xl max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-            
-            {/* Modal Header */}
-            <div className="p-6 border-b border-neutral-800 flex items-center justify-between gap-4 bg-[#141414]">
-              <div>
-                <div className="flex items-center space-x-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
-                    MASTER RUNNING FEATURES HUB
-                  </span>
-                </div>
-                <h3 className="text-xl sm:text-2xl font-black text-white uppercase tracking-wide mt-1">
-                  All 42+ Running Features & Active Portals
-                </h3>
-              </div>
 
-              <button
-                onClick={() => setShowAllRunningFeaturesModal(false)}
-                className="w-10 h-10 rounded-xl bg-neutral-800 hover:bg-white hover:text-black text-neutral-300 flex items-center justify-center transition-all cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Modal Filters & Search */}
-            <div className="p-6 border-b border-neutral-800/80 space-y-4 bg-[#111111]">
-              <div className="relative">
-                <Search className="absolute left-3.5 top-3 w-4 h-4 text-neutral-400 pointer-events-none" />
-                <input
-                  type="text"
-                  value={modalSearchQuery}
-                  onChange={(e) => setModalSearchQuery(e.target.value)}
-                  placeholder="FILTER RUNNING FEATURES BY NAME OR DESCRIPTION..."
-                  className="w-full pl-10 pr-4 py-2.5 bg-[#181818] border border-neutral-700 rounded-xl text-white text-xs font-bold uppercase tracking-wider focus:outline-none focus:border-white shadow-inner"
-                />
-              </div>
-
-              {/* Category Filter Pills */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
-                {[
-                  { id: 'all', label: 'All (42)' },
-                  { id: 'sanctuary', label: 'Sanctuaries (9)' },
-                  { id: 'quran', label: 'Quran & Tilawat (4)' },
-                  { id: 'hadith', label: 'Hadith & History (4)' },
-                  { id: 'worship', label: 'Worship & Qibla (4)' },
-                  { id: 'quiz', label: 'Quizzes & MCQs (3)' },
-                  { id: 'ai', label: 'AI Intelligence (5)' },
-                  { id: 'media', label: 'Media & Apps (4)' },
-                  { id: 'legal', label: 'Legal & Admin (7)' },
-                ].map(cat => (
-                  <button
-                    key={cat.id}
-                    onClick={() => setModalCategoryFilter(cat.id)}
-                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
-                      modalCategoryFilter === cat.id
-                        ? 'bg-white text-black font-black shadow-md'
-                        : 'bg-[#181818] text-neutral-400 hover:text-white border border-neutral-800'
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Modal Feature Cards Grid */}
-            <div className="p-6 overflow-y-auto space-y-4 max-h-[60vh]">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filteredModalFeatures.map(item => (
-                  <div
-                    key={item.id}
-                    onClick={() => {
-                      setCurrentPortal(item.id);
-                      setShowAllRunningFeaturesModal(false);
-                      window.scrollTo(0, 0);
-                    }}
-                    className="p-4 rounded-2xl bg-[#141414] border border-neutral-800 hover:border-neutral-500 transition-all cursor-pointer flex flex-col justify-between space-y-3 group"
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <div className="w-8 h-8 rounded-lg bg-neutral-900 border border-neutral-700 flex items-center justify-center">
-                          {item.icon}
-                        </div>
-                        <span className="inline-flex items-center space-x-1 text-[10px] font-bold uppercase tracking-widest text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800/60">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                          <span>RUNNING</span>
-                        </span>
-                      </div>
-                      
-                      <h4 className="text-sm font-bold text-white group-hover:text-amber-400 transition-colors uppercase">
-                        {item.title}
-                      </h4>
-                      <p className="text-xs text-neutral-400 leading-relaxed font-light">
-                        {item.desc}
-                      </p>
-                    </div>
-
-                    <div className="pt-2 border-t border-neutral-800/80 flex items-center justify-between text-[11px] font-bold text-neutral-400 group-hover:text-white">
-                      <span>Launch Feature</span>
-                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {filteredModalFeatures.length === 0 && (
-                <div className="text-center py-12 text-xs text-neutral-500 uppercase tracking-widest">
-                  No running feature matched your search criteria.
-                </div>
-              )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-4 border-t border-neutral-800 bg-[#141414] flex items-center justify-between text-xs text-neutral-400">
-              <span className="font-mono">
-                Showing {filteredModalFeatures.length} of {masterRunningFeaturesList.length} verified running features
-              </span>
-              <button
-                onClick={() => setShowAllRunningFeaturesModal(false)}
-                className="px-5 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white font-bold uppercase text-[11px]"
-              >
-                Close
-              </button>
-            </div>
-
-          </div>
-        </div>
-      )}
 
       {/* Three Lines Menu Drawer */}
       <BottomThreeLinesMenu 

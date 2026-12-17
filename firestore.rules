@@ -6,29 +6,33 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
-    // User profile documents (spiritual bookmarks, goals, preferences)
+    // User profile documents: strict user ownership validation
     match /users/{userId} {
-      allow read, write: if true;
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Support messages & contact form feedback
+    // Support messages & contact form feedback: allow anyone to submit support messages
     match /supportMessages/{msgId} {
-      allow read, write: if true;
+      allow create: if request.resource.data.message is string && request.resource.data.message.size() <= 1000;
+      allow read, update, delete: if request.auth != null && request.auth.token.admin == true;
     }
 
-    // Newsletter subscribers
+    // Newsletter subscribers: allow public subscription creation
     match /subscribers/{subId} {
-      allow read, write: if true;
+      allow create: if request.resource.data.email is string;
+      allow read: if request.auth != null && request.auth.token.admin == true;
     }
 
-    // Global quiz points and leaderboard history
+    // Global quiz points and leaderboard history: user can create and read their own quiz history
     match /quizHistory/{quizId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow create: if request.auth != null && request.resource.data.user == request.auth.uid;
     }
 
-    // Fallback for public read access to community data
+    // Master Gate: Deny all other access by default
     match /{document=**} {
-      allow read, write: if true;
+      allow read, write: if false;
     }
   }
 }
+

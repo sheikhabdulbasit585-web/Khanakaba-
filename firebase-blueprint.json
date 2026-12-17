@@ -3,10 +3,10 @@
     "UserProfile": {
       "collection": "users",
       "fields": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "email": { "type": "string" },
-        "role": { "type": "string" },
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 150 },
+        "role": { "type": "string", "maxLength": 30 },
         "bookmarks": { "type": "array" },
         "favoriteDuas": { "type": "array" },
         "lastSynced": { "type": "string" }
@@ -15,22 +15,22 @@
     "SupportMessage": {
       "collection": "supportMessages",
       "fields": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "email": { "type": "string" },
-        "message": { "type": "string" },
-        "status": { "type": "string" },
+        "id": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 150 },
+        "message": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "maxLength": 30 },
         "timestamp": { "type": "string" }
       }
     },
     "QuizRecord": {
       "collection": "quizHistory",
       "fields": {
-        "id": { "type": "string" },
-        "user": { "type": "string" },
+        "id": { "type": "string", "maxLength": 64 },
+        "user": { "type": "string", "maxLength": 128 },
         "score": { "type": "number" },
         "total": { "type": "number" },
-        "category": { "type": "string" },
+        "category": { "type": "string", "maxLength": 50 },
         "date": { "type": "string" }
       }
     }

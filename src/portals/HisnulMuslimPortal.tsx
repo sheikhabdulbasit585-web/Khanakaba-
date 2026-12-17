@@ -5,6 +5,7 @@ import { PORTAL_DOWNLOADS_LIST } from '../data/downloadData';
 import { DownloadModal } from '../components/DownloadModal';
 import { executePortalDownload } from '../utils/downloadEngine';
 import { logUserActivity, sendEmailNotification } from '../utils/emailService';
+import { playBookmarkChime } from '../utils/audioChime';
 import { 
   BookOpen, Sparkles, Search, Filter, Bookmark, Share2, Copy, Check, 
   Volume2, VolumeX, ShieldCheck, Heart, ArrowRight, ArrowLeft, RefreshCw, 
@@ -74,11 +75,15 @@ export const HisnulMuslimPortal: React.FC<HisnulMuslimPortalProps> = ({ setCurre
 
   const handleToggleBookmark = (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    const updated = bookmarks.includes(id) 
-      ? bookmarks.filter(b => b !== id) 
-      : [...bookmarks, id];
+    const isAdding = !bookmarks.includes(id);
+    const updated = isAdding 
+      ? [...bookmarks, id]
+      : bookmarks.filter(b => b !== id);
     setBookmarks(updated);
     localStorage.setItem('khana_kaba_hisnul_bookmarks', JSON.stringify(updated));
+    if (isAdding) {
+      playBookmarkChime();
+    }
   };
 
   const handleSelectDua = (dua: HisnulDua) => {

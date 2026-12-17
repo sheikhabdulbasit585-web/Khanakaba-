@@ -9,6 +9,7 @@ import {
   Eye, EyeOff, Brain, Languages, Volume2, VolumeX, Type, RefreshCw, Sliders 
 } from 'lucide-react';
 import { logUserActivity } from '../utils/emailService';
+import { playBookmarkChime } from '../utils/audioChime';
 import { PORTAL_DOWNLOADS_LIST } from '../data/downloadData';
 import { DownloadModal } from '../components/DownloadModal';
 import { SmartQuranSearchModal } from '../components/SmartQuranSearchModal';
@@ -395,11 +396,15 @@ export const HolyQuranPortal: React.FC<HolyQuranPortalProps> = ({ initialSurahNu
   };
 
   const toggleBookmark = (num: number) => {
-    const updated = bookmarks.includes(num)
-      ? bookmarks.filter(b => b !== num)
-      : [...bookmarks, num];
+    const isAdding = !bookmarks.includes(num);
+    const updated = isAdding
+      ? [...bookmarks, num]
+      : bookmarks.filter(b => b !== num);
     setBookmarks(updated);
     localStorage.setItem('noor_quran_bookmarks', JSON.stringify(updated));
+    if (isAdding) {
+      playBookmarkChime();
+    }
   };
 
   const handleDownloadForOffline = () => {

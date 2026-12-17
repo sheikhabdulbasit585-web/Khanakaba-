@@ -12,7 +12,7 @@ import { DailyQuranGoalTracker } from '../components/DailyQuranGoalTracker';
 import { AchievementsBadgeSection } from '../components/AchievementsBadgeSection';
 import { HISNUL_DUAS_LIST, HisnulDua } from '../data/hisnulMuslimData';
 import { db } from '../utils/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, writeBatch } from 'firebase/firestore';
 
 interface UserProfilePortalProps {
   user: UserProfile | null;
@@ -36,8 +36,9 @@ export const UserProfilePortal: React.FC<UserProfilePortalProps> = ({
     setIsSyncing(true);
     setSyncError(null);
     try {
+      const batch = writeBatch(db);
       const userRef = doc(db, 'users', user.id || user.email);
-      await setDoc(userRef, {
+      batch.set(userRef, {
         id: user.id,
         name: user.name,
         email: user.email,
@@ -46,6 +47,8 @@ export const UserProfilePortal: React.FC<UserProfilePortalProps> = ({
         favoriteDuas: savedDuaIds,
         lastSynced: new Date().toISOString()
       }, { merge: true });
+
+      await batch.commit();
       setSyncSuccess(true);
       setTimeout(() => setSyncSuccess(false), 4000);
     } catch (err) {
