@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { GoogleGenAI } from '@google/genai';
+import { serverGenerateContent } from '../utils/geminiClient';
 import { 
   BookOpen, Sparkles, RefreshCw, Copy, Check, Share2, 
   Volume2, VolumeX, ShieldCheck, Heart, Wand2, Compass
@@ -139,9 +139,6 @@ export const DailyHadithCard: React.FC<DailyHadithCardProps> = ({ onUseInStudio,
     const randomTopic = topics[Math.floor(Math.random() * topics.length)];
 
     try {
-      const apiKey = localStorage.getItem('noor_gemini_api_key') || (import.meta as any).env?.VITE_GEMINI_API_KEY || '';
-      const ai = new GoogleGenAI({ apiKey: apiKey || 'dummy_key' });
-
       const prompt = `
 You are an expert Islamic Hadith scholar.
 Provide ONE strictly authentic Hadith (Sahih Al-Bukhari, Sahih Muslim, Sunan Abi Dawud, Jami At-Tirmidhi, Sunan An-Nasa'i, or Sunan Ibn Majah) specifically related to the theme: "${randomTopic}".
@@ -170,15 +167,11 @@ Schema:
 }
 `;
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: prompt,
-        config: {
-          responseMimeType: 'application/json'
-        }
+      const responseText = await serverGenerateContent({
+        model: 'gemini-3.5-flash-lite',
+        prompt,
+        responseFormat: { type: 'text', mime_type: 'application/json' }
       });
-
-      const responseText = response.text || '';
       // Clean JSON string in case of wrappers
       const cleanJson = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
       const parsed = JSON.parse(cleanJson);

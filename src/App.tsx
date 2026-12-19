@@ -52,11 +52,13 @@ import { DownloadSystemPortal } from './portals/DownloadSystemPortal';
 import { IslamicKnowledgeHubPortal } from './portals/IslamicKnowledgeHubPortal';
 import { IslamicMediaCollectionPortal } from './portals/IslamicMediaCollectionPortal';
 import { IslamicDigitalWorldPortal } from './portals/IslamicDigitalWorldPortal';
+import { TajdeedAiIntelligencePortal } from './portals/TajdeedAiIntelligencePortal';
 import { IntroGatePortal } from './portals/IntroGatePortal';
 import { GeminiApiKeyModal } from './components/GeminiApiKeyModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const getInitialPortal = (): PortalId => {
-  if (typeof window === 'undefined') return 'intro-gate';
+  if (typeof window === 'undefined') return 'home';
   const hash = window.location.hash.replace(/^#\/?/, '').trim();
   if (hash && isValidPortalId(hash)) {
     return hash;
@@ -66,7 +68,7 @@ const getInitialPortal = (): PortalId => {
   if (portalParam && isValidPortalId(portalParam)) {
     return portalParam;
   }
-  return 'intro-gate';
+  return 'home';
 };
 
 export default function App() {
@@ -199,97 +201,118 @@ export default function App() {
         onClose={() => setShowGeminiKeyModal(false)}
       />
 
-      {/* Main Content View based on currentPortal */}
+      {/* Main Content View based on currentPortal wrapped in ErrorBoundary */}
       <main className="flex-1">
-        {currentPortal === 'intro-gate' && (
-          <IntroGatePortal 
-            setCurrentPortal={setCurrentPortal}
-            language={language}
-            setLanguage={setLanguage}
-          />
-        )}
-        {currentPortal === 'home' && (
-          <HomePortal 
-            setCurrentPortal={setCurrentPortal} 
-            language={language}
-          />
-        )}
-        {currentPortal === 'live-kaaba' && <LiveKaabaPortal />}
-        {currentPortal === 'live-madinah' && <LiveMadinahPortal />}
-        {currentPortal === 'ziyarat' && <ZiyaratChannelPortal />}
-        {currentPortal === 'tilawat' && <QuranTilawatPortal onPlayAudio={handlePlayAudio} />}
-        {currentPortal === 'makkah' && <MakkahInfoPortal />}
-        {currentPortal === 'madinah' && <MadinahInfoPortal />}
-        {currentPortal === 'prayer-times' && <PrayerTimesPortal />}
-        {currentPortal === 'quran' && <HolyQuranPortal initialSurahNumber={selectedQuranSurahNum} onPlayAudio={handlePlayAudio} />}
-        {currentPortal === 'daily-hadith' && <DailyHadithPortal setCurrentPortal={setCurrentPortal} />}
-        {currentPortal === 'tasbeeh' && <DigitalTasbeehPortal />}
-        {currentPortal === 'gallery' && <IslamicGalleryPortal />}
-        {currentPortal === 'news' && <IslamicNewsPortal />}
-        {currentPortal === 'history' && <IslamicHistoryPortal />}
-        {currentPortal === 'support' && <SupportUsPortal onAddSupportMessage={handleAddSupportMessage} />}
-        {currentPortal === 'contact' && <ContactUsPortal />}
-        {currentPortal === 'about' && <AboutUsPortal />}
-        {currentPortal === 'privacy' && <PrivacyPolicyPortal />}
-        {currentPortal === 'terms' && <TermsPortal />}
-        {currentPortal === 'profile' && (
-          <UserProfilePortal 
-            user={user} 
-            onOpenAuth={() => setIsAuthOpen(true)} 
-            setCurrentPortal={setCurrentPortal}
-            onSelectSurahForQuran={handleSelectSurahForQuran}
-          />
-        )}
-        {currentPortal === 'quiz' && <IslamicQuizPortal />}
-        {currentPortal === 'hadith' && <HadithPortal />}
-        {currentPortal === 'ai-content' && <AiIslamicContentPortal />}
-        {currentPortal === 'ai-dream' && <AiDreamInterpreterPortal setCurrentPortal={setCurrentPortal} />}
-        {currentPortal === 'zakat' && <ZakatCalculatorPortal />}
-        {currentPortal === 'eid' && <EidPortal />}
-        {currentPortal === 'qa-mcq-hub' && <QaaMcqHubPortal />}
-        {currentPortal === 'three-kaaba' && <ThreeKaabaPortal setCurrentPortal={setCurrentPortal} />}
-        {currentPortal === 'hajj-umrah-guide' && <HajjUmrahGuidePortal />}
-        {currentPortal === 'islamic-content-studio' && <IslamicContentStudioPortal setCurrentPortal={setCurrentPortal} />}
-        {(currentPortal === 'hisnul-muslim' || currentPortal === 'duas') && <HisnulMuslimPortal setCurrentPortal={setCurrentPortal} />}
-        {currentPortal === 'islamic-100-features' && <Islamic100FeaturesPortal setCurrentPortal={setCurrentPortal} />}
-        {currentPortal === 'ai-chat' && <GeminiChatPortal setCurrentPortal={setCurrentPortal} />}
-        {currentPortal === 'madinah-munawwarah-hub' && <MadinahMunawwarahHubPortal setCurrentPortal={setCurrentPortal} />}
-        {currentPortal === 'makkah-madinah-hub' && <MakkahMadinahSanctuariesPortal setCurrentPortal={setCurrentPortal} />}
-        {currentPortal === 'all-portals-live' && (
-          <AllPortalsLivePortal 
-            setCurrentPortal={setCurrentPortal}
-            language={language}
-          />
-        )}
-        {currentPortal === 'islamic-mcq-portal' && (
-          <IslamicMcqPortal 
-            setCurrentPortal={setCurrentPortal}
-            language={language}
-          />
-        )}
-        {currentPortal === 'islamic-apps-content' && (
-          <IslamicAppsContentPortal 
-            setCurrentPortal={setCurrentPortal}
-            language={language}
-          />
-        )}
-        {currentPortal === 'daily-islamic-quote' && (
-          <DailyIslamicQuotePortal 
-            setCurrentPortal={setCurrentPortal}
-          />
-        )}
-        {currentPortal === 'downloads' && (
-          <DownloadSystemPortal />
-        )}
-        {currentPortal === 'islamic-knowledge-hub' && (
-          <IslamicKnowledgeHubPortal setCurrentPortal={setCurrentPortal} />
-        )}
-        {currentPortal === 'islamic-media-collection' && (
-          <IslamicMediaCollectionPortal setCurrentPortal={setCurrentPortal} />
-        )}
-        {currentPortal === 'islamic-digital-world' && (
-          <IslamicDigitalWorldPortal setCurrentPortal={setCurrentPortal} />
-        )}
+        <ErrorBoundary key={currentPortal} onReset={() => setCurrentPortal('home')}>
+          {currentPortal === 'intro-gate' && (
+            <IntroGatePortal 
+              setCurrentPortal={setCurrentPortal}
+              language={language}
+              setLanguage={setLanguage}
+            />
+          )}
+          {currentPortal === 'home' && (
+            <HomePortal 
+              setCurrentPortal={setCurrentPortal} 
+              language={language}
+            />
+          )}
+          {currentPortal === 'live-kaaba' && <LiveKaabaPortal />}
+          {currentPortal === 'live-madinah' && <LiveMadinahPortal />}
+          {currentPortal === 'ziyarat' && <ZiyaratChannelPortal />}
+          {currentPortal === 'tilawat' && <QuranTilawatPortal onPlayAudio={handlePlayAudio} />}
+          {currentPortal === 'makkah' && <MakkahInfoPortal />}
+          {currentPortal === 'madinah' && <MadinahInfoPortal />}
+          {currentPortal === 'prayer-times' && <PrayerTimesPortal />}
+          {currentPortal === 'quran' && <HolyQuranPortal initialSurahNumber={selectedQuranSurahNum} onPlayAudio={handlePlayAudio} />}
+          {currentPortal === 'quran-video-portal' && <HolyQuranPortal initialSurahNumber={selectedQuranSurahNum} onPlayAudio={handlePlayAudio} />}
+          {currentPortal === 'daily-hadith' && <DailyHadithPortal setCurrentPortal={setCurrentPortal} />}
+          {currentPortal === 'tasbeeh' && <DigitalTasbeehPortal />}
+          {currentPortal === 'gallery' && <IslamicGalleryPortal />}
+          {currentPortal === 'news' && <IslamicNewsPortal />}
+          {currentPortal === 'history' && <IslamicHistoryPortal />}
+          {currentPortal === 'support' && <SupportUsPortal onAddSupportMessage={handleAddSupportMessage} />}
+          {currentPortal === 'contact' && <ContactUsPortal />}
+          {currentPortal === 'about' && <AboutUsPortal />}
+          {currentPortal === 'privacy' && <PrivacyPolicyPortal />}
+          {currentPortal === 'terms' && <TermsPortal />}
+          {currentPortal === 'profile' && (
+            <UserProfilePortal 
+              user={user} 
+              onOpenAuth={() => setIsAuthOpen(true)} 
+              setCurrentPortal={setCurrentPortal}
+              onSelectSurahForQuran={handleSelectSurahForQuran}
+            />
+          )}
+          {currentPortal === 'admin' && (
+            <UserProfilePortal 
+              user={user} 
+              onOpenAuth={() => setIsAuthOpen(true)} 
+              setCurrentPortal={setCurrentPortal}
+              onSelectSurahForQuran={handleSelectSurahForQuran}
+            />
+          )}
+          {currentPortal === 'quiz' && <IslamicQuizPortal />}
+          {currentPortal === 'hadith' && <HadithPortal />}
+          {currentPortal === 'ai-content' && <AiIslamicContentPortal />}
+          {currentPortal === 'ai-dream' && <AiDreamInterpreterPortal setCurrentPortal={setCurrentPortal} />}
+          {currentPortal === 'zakat' && <ZakatCalculatorPortal />}
+          {currentPortal === 'eid' && <EidPortal />}
+          {currentPortal === 'qa-mcq-hub' && <QaaMcqHubPortal />}
+          {currentPortal === 'three-kaaba' && <ThreeKaabaPortal setCurrentPortal={setCurrentPortal} />}
+          {currentPortal === 'hajj-umrah-guide' && <HajjUmrahGuidePortal />}
+          {currentPortal === 'islamic-content-studio' && <IslamicContentStudioPortal setCurrentPortal={setCurrentPortal} />}
+          {(currentPortal === 'hisnul-muslim' || currentPortal === 'duas') && <HisnulMuslimPortal setCurrentPortal={setCurrentPortal} />}
+          {currentPortal === 'islamic-100-features' && <Islamic100FeaturesPortal setCurrentPortal={setCurrentPortal} />}
+          {currentPortal === 'ai-chat' && <TajdeedAiIntelligencePortal setCurrentPortal={setCurrentPortal} />}
+          {currentPortal === 'madinah-munawwarah-hub' && <MadinahMunawwarahHubPortal setCurrentPortal={setCurrentPortal} />}
+          {currentPortal === 'makkah-madinah-hub' && <MakkahMadinahSanctuariesPortal setCurrentPortal={setCurrentPortal} />}
+          {currentPortal === 'all-portals-live' && (
+            <AllPortalsLivePortal 
+              setCurrentPortal={setCurrentPortal}
+              language={language}
+            />
+          )}
+          {currentPortal === 'islamic-mcq-portal' && (
+            <IslamicMcqPortal 
+              setCurrentPortal={setCurrentPortal}
+              language={language}
+            />
+          )}
+          {currentPortal === 'islamic-apps-content' && (
+            <IslamicAppsContentPortal 
+              setCurrentPortal={setCurrentPortal}
+              language={language}
+            />
+          )}
+          {currentPortal === 'daily-islamic-quote' && (
+            <DailyIslamicQuotePortal 
+              setCurrentPortal={setCurrentPortal}
+            />
+          )}
+          {currentPortal === 'downloads' && (
+            <DownloadSystemPortal />
+          )}
+          {currentPortal === 'islamic-knowledge-hub' && (
+            <IslamicKnowledgeHubPortal setCurrentPortal={setCurrentPortal} />
+          )}
+          {currentPortal === 'islamic-media-collection' && (
+            <IslamicMediaCollectionPortal setCurrentPortal={setCurrentPortal} />
+          )}
+          {currentPortal === 'islamic-digital-world' && (
+            <IslamicDigitalWorldPortal setCurrentPortal={setCurrentPortal} />
+          )}
+          {currentPortal === 'tajdeed-ai' && (
+            <TajdeedAiIntelligencePortal setCurrentPortal={setCurrentPortal} />
+          )}
+          {/* Universal safe fallback for any unrecognized portal state */}
+          {!isValidPortalId(currentPortal) && (
+            <HomePortal 
+              setCurrentPortal={setCurrentPortal} 
+              language={language}
+            />
+          )}
+        </ErrorBoundary>
       </main>
 
       {/* Footer - Hidden on Introduction Gate Page */}

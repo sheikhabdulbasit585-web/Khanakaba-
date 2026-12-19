@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { GoogleGenAI } from '@google/genai';
-import { Bot, X, Send, Sparkles, MessageSquare } from 'lucide-react';
+import { serverGenerateContent } from '../utils/geminiClient';
+import { Bot, X, Send, Sparkles, Cpu } from 'lucide-react';
 
 export const GeminiChatWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<{ sender: 'user' | 'bot'; text: string }[]>([
-    { sender: 'bot', text: 'Assalamu Alaikum! I am your Gemini AI Islamic Assistant. How can I help you learn today?' }
+    { sender: 'bot', text: 'Assalamu Alaikum! I am PROJECT TAGDEED CENTRAL AI. How can I assist you with Quran, Hadith, or portal search today?' }
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -20,19 +20,16 @@ export const GeminiChatWidget: React.FC = () => {
     setLoading(true);
 
     try {
-      const apiKey = localStorage.getItem('noor_gemini_api_key') || import.meta.env.VITE_GEMINI_API_KEY || '';
-      const ai = new GoogleGenAI({ apiKey: apiKey || 'dummy_key' });
-
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: `You are a respectful, knowledgeable Islamic AI Assistant for PROJECT TAGDEED. Answer briefly and with Quran/Hadith context. User query: ${userText}`
+      const replyText = await serverGenerateContent({
+        model: 'gemini-3.5-flash-lite',
+        prompt: `You are a respectful, knowledgeable Islamic AI Assistant for PROJECT TAGDEED Central AI. Answer briefly with Quran/Hadith context and conclude with "Allah knows best." User query: ${userText}`
       });
 
-      const reply = response.text || "May Allah bless you and answer your prayers.";
+      const reply = replyText || "May Allah bless you and answer your prayers. Allah knows best.";
       setMessages(prev => [...prev, { sender: 'bot', text: reply }]);
     } catch (err) {
       setTimeout(() => {
-        setMessages(prev => [...prev, { sender: 'bot', text: "In Islamic tradition, seeking knowledge brings immense blessings. How else can I assist you with Quran, Hadith, or Seerah?" }]);
+        setMessages(prev => [...prev, { sender: 'bot', text: "In Islamic tradition, seeking knowledge brings immense blessings. How else can I assist you across the 15 portals? Allah knows best." }]);
       }, 600);
     } finally {
       setLoading(false);
@@ -44,18 +41,18 @@ export const GeminiChatWidget: React.FC = () => {
       {!isOpen ? (
         <button
           onClick={() => setIsOpen(true)}
-          className="px-5 py-3.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black text-xs uppercase tracking-wider shadow-2xl shadow-amber-500/30 flex items-center space-x-2.5 hover:scale-105 transition-all cursor-pointer"
+          className="px-5 py-3.5 rounded-full bg-gradient-to-r from-emerald-600 to-amber-600 text-slate-950 font-black text-xs uppercase tracking-wider shadow-2xl shadow-emerald-500/30 flex items-center space-x-2.5 hover:scale-105 transition-all cursor-pointer"
         >
-          <Bot className="w-5 h-5 animate-bounce" />
-          <span>Gemini AI Assistant</span>
+          <Cpu className="w-5 h-5 animate-bounce text-white" />
+          <span className="text-white">Central AI Assistant</span>
         </button>
       ) : (
-        <div className="bg-slate-900 border border-amber-500/40 rounded-3xl w-80 sm:w-96 shadow-2xl flex flex-col h-[480px] overflow-hidden animate-fadeIn">
+        <div className="bg-slate-900 border border-emerald-500/40 rounded-3xl w-80 sm:w-96 shadow-2xl flex flex-col h-[480px] overflow-hidden animate-fadeIn">
           {/* Header */}
-          <div className="bg-slate-950 px-4 py-3.5 border-b border-slate-800 flex items-center justify-between">
+          <div className="bg-slate-950 px-4 py-3.5 border-b border-emerald-900/60 flex items-center justify-between">
             <div className="flex items-center space-x-2">
-              <Bot className="w-5 h-5 text-amber-400" />
-              <span className="text-xs font-extrabold text-white">Gemini AI Islamic Assistant</span>
+              <Cpu className="w-5 h-5 text-amber-400" />
+              <span className="text-xs font-extrabold text-white">PROJECT TAGDEED Central AI</span>
             </div>
             <button onClick={() => setIsOpen(false)} className="text-slate-400 hover:text-white">
               <X className="w-4 h-4" />
@@ -78,7 +75,7 @@ export const GeminiChatWidget: React.FC = () => {
             {loading && (
               <div className="flex justify-start">
                 <div className="bg-slate-900 p-3 rounded-2xl text-xs text-amber-400 animate-pulse border border-emerald-950">
-                  Thinking...
+                  Central AI thinking...
                 </div>
               </div>
             )}
@@ -90,7 +87,7 @@ export const GeminiChatWidget: React.FC = () => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask an Islamic question..."
+              placeholder="Ask central AI anything..."
               className="flex-1 px-3 py-2.5 bg-slate-900 border border-emerald-900 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
             />
             <button type="submit" disabled={loading || !input.trim()} className="p-2.5 rounded-xl bg-amber-500 text-slate-950 hover:bg-amber-400 transition-colors">

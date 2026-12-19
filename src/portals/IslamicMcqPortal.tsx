@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { PortalId, Language } from '../types';
-import { GoogleGenAI } from '@google/genai';
+import { serverGenerateContent } from '../utils/geminiClient';
 import { TRANSLATIONS } from '../utils/translations';
 import { 
   BookOpen, Sparkles, CheckCircle2, XCircle, RefreshCw, Trophy, 
@@ -109,7 +109,6 @@ export const IslamicMcqPortal: React.FC<IslamicMcqPortalProps> = ({
     setAiGenError('');
 
     try {
-      const ai = new GoogleGenAI();
       const prompt = `Generate 4 authentic Islamic multiple-choice questions about: "${aiTopic}".
       Return ONLY valid JSON array without markdown formatting, adhering strictly to this schema:
       [
@@ -123,12 +122,10 @@ export const IslamicMcqPortal: React.FC<IslamicMcqPortalProps> = ({
         }
       ]`;
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt
+      const text = await serverGenerateContent({
+        model: 'gemini-3.5-flash-lite',
+        prompt
       });
-
-      const text = response.text || '[]';
       // Clean up markdown ticks if present
       const cleanedJson = text.replace(/```json/g, '').replace(/```/g, '').trim();
       const newItems = JSON.parse(cleanedJson) as Omit<MCQItem, 'id'>[];

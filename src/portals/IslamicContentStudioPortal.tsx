@@ -3,7 +3,7 @@ import { PortalId, Language } from '../types';
 import { Sparkles, BookOpen, Quote, Video, Share2, Copy, Check, Download, Bookmark, FileText, Send, ShieldCheck, Heart, Wand2 } from 'lucide-react';
 import { logUserActivity } from '../utils/emailService';
 import { DailyHadithCard } from '../components/DailyHadithCard';
-import { GoogleGenAI } from '@google/genai';
+import { serverGenerateContent } from '../utils/geminiClient';
 
 interface IslamicContentStudioPortalProps {
   setCurrentPortal: (portal: PortalId) => void;
@@ -98,9 +98,6 @@ export const IslamicContentStudioPortal: React.FC<IslamicContentStudioPortalProp
     setIsGenerating(true);
     
     try {
-      const apiKey = localStorage.getItem('noor_gemini_api_key') || (import.meta as any).env?.VITE_GEMINI_API_KEY || '';
-      const ai = new GoogleGenAI({ apiKey: apiKey || 'dummy_key' });
-
       const prompt = `
 You are the expert Islamic Content Creator for the Noor-e-Kaaba Islamic Content Studio.
 Create a beautiful, educational, and authentic Islamic post package for the following topic or prompt:
@@ -113,12 +110,10 @@ Provide:
 4. Short YouTube Video script / hook (30-60 seconds) with intro, reminder, and call-to-action.
 `;
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: prompt
+      const output = await serverGenerateContent({
+        model: 'gemini-3.5-flash-lite',
+        prompt
       });
-
-      const output = response.text || `[Noor-e-Kaaba AI Content Studio Output]\n\nTopic: ${customPrompt}\n\nArabic/Quranic Reference:\n"إِنَّ اللَّهَ مَعَ الصَّابِرِينَ" (Surah Al-Baqarah 2:153)\n\nEnglish:\nIndeed, Allah is with those who patiently persevere.\n\nUrdu:\nبے شک اللہ صبر کرنے والوں کے ساتھ ہے۔`;
       setGeneratedOutput(output);
       logUserActivity('Islamic Content Studio - Gemini Generator', `Generated content for: ${customPrompt}`);
     } catch (err) {

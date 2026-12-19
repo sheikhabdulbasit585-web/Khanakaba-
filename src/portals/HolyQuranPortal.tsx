@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { GoogleGenAI } from '@google/genai';
+import { serverGenerateContent } from '../utils/geminiClient';
 import { RECITERS, URDU_NARRATORS, UrduNarrator } from '../data/recitersData';
 import { ALL_114_SURAHS, SurahMeta, AyahTranslation, fetchSurahVersesWithTranslation } from '../utils/quranTarjumaService';
 import { Surah, Reciter, DownloadItem } from '../types';
@@ -435,15 +435,12 @@ export const HolyQuranPortal: React.FC<HolyQuranPortalProps> = ({ initialSurahNu
     const idx = ayah.numberInSurah;
     setTafsirLoading(prev => ({ ...prev, [idx]: true }));
     try {
-      const apiKey = localStorage.getItem('gemini_api_key') || 'dummy_key';
-      const ai = new GoogleGenAI({ apiKey });
       const prompt = `Provide an authentic scholarly Tafsir and commentary in 3-4 concise sentences for Surah ${selectedSurahMeta.englishName} (${selectedSurahMeta.name}) Ayah ${ayah.numberInSurah}:\nArabic: "${ayah.arabicText}"\nUrdu: "${ayah.urduTranslation}"\nEnglish: "${ayah.englishTranslation}"\nInclude context and spiritual takeaway.`;
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt
+      const text = await serverGenerateContent({
+        model: 'gemini-3.5-flash-lite',
+        prompt
       });
-      const text = response.text || 'Tafsir generated based on classical commentary principles.';
-      setTafsirData(prev => ({ ...prev, [idx]: text }));
+      setTafsirData(prev => ({ ...prev, [idx]: text || 'Tafsir generated based on classical commentary principles.' }));
     } catch (err) {
       setTafsirData(prev => ({
         ...prev,

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { GoogleGenAI } from '@google/genai';
+import { serverGenerateContent } from '../utils/geminiClient';
 import { Sparkles, Bot, Send, Copy, Check, BookOpen, FileText, Heart, Shield, Award, Compass, RefreshCw, Trophy, AlertTriangle } from 'lucide-react';
 import { sendEmailNotification } from '../utils/emailService';
 
@@ -57,9 +57,6 @@ export const AiIslamicContentPortal: React.FC = () => {
     setLoading(true);
 
     try {
-      const apiKey = localStorage.getItem('noor_gemini_api_key') || import.meta.env.VITE_GEMINI_API_KEY || '';
-      const ai = new GoogleGenAI({ apiKey: apiKey || 'dummy_key' });
-
       let strictConditionInstruction = `
 You are the expert Islamic Content Advisor for the Noor-e-Kaaba platform.
 STRICT ISLAMIC CONDITIONS:
@@ -84,13 +81,12 @@ STRICT ISLAMIC CONDITIONS:
         userSpecificPrompt = `Provide an educational Seerat-un-Nabi ﷺ lesson or character trait from the life of Prophet Muhammad ﷺ focusing on: "${promptInput || 'Mercy, forgiveness, and perseverance in Madinah'}".`;
       }
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: strictConditionInstruction + "\n\nTask: " + userSpecificPrompt
+      const text = await serverGenerateContent({
+        model: 'gemini-3.5-flash-lite',
+        prompt: strictConditionInstruction + "\n\nTask: " + userSpecificPrompt
       });
 
-      const text = response.text || "May Allah bless you with beneficial knowledge.";
-      setGeneratedContent(text);
+      setGeneratedContent(text || "May Allah bless you with beneficial knowledge.");
 
       sendEmailNotification({
         subject: `AI Verified Islamic Content (${contentType.toUpperCase()} - ${tone.toUpperCase()})`,
@@ -117,9 +113,6 @@ STRICT ISLAMIC CONDITIONS:
     setRevisionAnswers({});
 
     try {
-      const apiKey = localStorage.getItem('noor_gemini_api_key') || import.meta.env.VITE_GEMINI_API_KEY || '';
-      const ai = new GoogleGenAI({ apiKey: apiKey || 'dummy_key' });
-
       const prompt = `Generate exactly 5 verified Islamic multiple-choice questions focusing on the category: "${weakCategory}". 
 Return the output strictly as a JSON array (no markdown code blocks, just raw JSON) where each object has:
 {
@@ -130,12 +123,10 @@ Return the output strictly as a JSON array (no markdown code blocks, just raw JS
   "explanation": string
 }`;
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: prompt
+      let text = await serverGenerateContent({
+        model: 'gemini-3.5-flash-lite',
+        prompt
       });
-
-      let text = response.text || '';
       // Clean markdown code blocks if present
       text = text.replace(/```json/g, '').replace(/```/g, '').trim();
       const parsed = JSON.parse(text);

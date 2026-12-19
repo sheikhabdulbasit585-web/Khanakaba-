@@ -5,7 +5,7 @@ import {
   Trophy, Search, ShieldCheck, Bot, Building2, Globe, Compass, 
   Heart, Sun, Star, CheckCircle2, Smartphone, Quote, Download, Mic,
   Image as ImageIcon, History, Newspaper, User, Mail, Info, Shield, HelpCircle,
-  ExternalLink, Layers, PlayCircle, X, Check, Activity, Book, Film
+  ExternalLink, Layers, PlayCircle, X, Check, Activity, Book, Film, Cpu
 } from 'lucide-react';
 import { TRANSLATIONS } from '../utils/translations';
 import { GeminiChatWidget } from '../components/GeminiChatWidget';
@@ -141,8 +141,8 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
     { id: 'admin', title: 'Admin Panel & Latency Suite', category: 'legal', desc: 'Administrator dashboard with real-time latency graphs and message triage', icon: <Shield className="w-4 h-4 text-rose-400" />, badge: 'Admin Portal' }
   ];
 
-  // Exactly the 14 upgraded portals in order with complete running features
-  const all14Portals: PortalSectionItem[] = [
+  // Exactly the 16 upgraded portals in order with complete running features
+  const all16Portals: PortalSectionItem[] = [
     { 
       id: 'live-kaaba', 
       title: '𝑳𝑰𝑽𝑬 𝑲𝑯𝑨𝑵𝑨 𝑲𝑨𝑩𝑨 𝑪𝑶𝑳𝑳𝑬𝑪𝑻𝑰𝑶𝑵', 
@@ -349,10 +349,25 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
         { label: 'Terms of Service & Compliance', portalId: 'terms', badge: 'Terms' },
         { label: 'Admin Security Dashboard', portalId: 'admin', badge: 'Admin Portal' }
       ]
+    },
+    { 
+      id: 'tajdeed-ai', 
+      title: '𝑻𝑨𝑱𝑫𝑬𝑬𝑫 𝑨𝑰 – 𝑪𝑬𝑵𝑻𝑹𝑨𝑳 𝑰𝑵𝑻𝑬𝑳𝑳𝑰𝑮𝑬𝑵𝑪𝑬', 
+      desc: 'Portal #16: Central AI intelligence platform featuring 8 specialized AI agents, RAG knowledge retrieval across all 15 portals, IoT smart home intelligence, healthcare, and agriculture.', 
+      icon: <Cpu className="w-6 h-6 text-white animate-pulse" />, 
+      badge: 'Portal #16 • Central AI',
+      runningFeatures: [
+        { label: '8 Specialized AI Agents', portalId: 'tajdeed-ai', badge: '8 Agents' },
+        { label: 'Central AI Chatbot & Voice', portalId: 'tajdeed-ai', badge: 'Voice & OCR' },
+        { label: 'Islamic Smart Home & IoT AI', portalId: 'tajdeed-ai', badge: 'Smart Home' },
+        { label: 'Healthcare & Wellness AI', portalId: 'tajdeed-ai', badge: 'Health' },
+        { label: 'Smart Agriculture AI', portalId: 'tajdeed-ai', badge: 'Agriculture' },
+        { label: '15 Portals RAG Integration', portalId: 'tajdeed-ai', badge: 'RAG Core' }
+      ]
     }
   ];
 
-  const filteredPortals = all14Portals.filter(p => {
+  const filteredPortals = all16Portals.filter(p => {
     if (!globalSearchQuery.trim()) return true;
     const q = globalSearchQuery.toLowerCase();
     const matchesTitleOrDesc = p.title.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q);
@@ -387,10 +402,10 @@ export const HomePortal: React.FC<HomePortalProps> = ({ setCurrentPortal, langua
                 </span>
               </div>
               <h1 className="text-2xl sm:text-4xl font-black text-white uppercase tracking-wider">
-                PROJECT TAJDEED — 13 STYLISH PORTALS
+                PROJECT TAJDEED — 16 STYLISH PORTALS
               </h1>
               <p className="text-xs sm:text-sm text-neutral-400 max-w-2xl leading-relaxed">
-                Explore all 13 authentic Islamic digital portals arranged below with premium design and secure features.
+                Explore all 16 authentic Islamic digital portals arranged below with premium design and secure features.
               </p>
             </div>
 

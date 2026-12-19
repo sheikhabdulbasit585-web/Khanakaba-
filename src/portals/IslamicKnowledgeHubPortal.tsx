@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { GoogleGenAI } from '@google/genai';
+import { serverGenerateContent } from '../utils/geminiClient';
 import { BookOpen, Sparkles, Search, Bookmark, CheckCircle2, RefreshCw, Send, Plus, Filter, Award, Book, Compass, ShieldCheck, Share2, AlertCircle, FileText, ChevronRight, Layers, Star, Download } from 'lucide-react';
 import { sendEmailNotification } from '../utils/emailService';
 
@@ -177,9 +177,6 @@ export const IslamicKnowledgeHubPortal: React.FC<{ setCurrentPortal?: (id: any) 
     setAiLoading(true);
 
     try {
-      const apiKey = localStorage.getItem('noor_gemini_api_key') || import.meta.env.VITE_GEMINI_API_KEY || '';
-      const ai = new GoogleGenAI({ apiKey: apiKey || 'dummy_key' });
-
       let prompt = `You are an expert Islamic Knowledge Hub AI Educator for the PROJECT TAGDEED platform.
 Mode: ${aiToolMode}
 Topic / Query: "${aiTopicInput}"
@@ -188,13 +185,12 @@ STRICT RULES:
 2. Clearly distinguish verified source material from AI explanations.
 3. Format with clear headings, actionable study points, and bullet points.`;
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: prompt
+      const reply = await serverGenerateContent({
+        model: 'gemini-3.5-flash-lite',
+        prompt
       });
 
-      const reply = response.text || "May Allah increase you in beneficial knowledge and wisdom.";
-      setAiResult(reply);
+      setAiResult(reply || "May Allah increase you in beneficial knowledge and wisdom.");
 
       sendEmailNotification({
         subject: 'Islamic Knowledge Hub AI Query',

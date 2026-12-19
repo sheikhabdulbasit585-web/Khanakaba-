@@ -1,8 +1,10 @@
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 import nodemailer from 'nodemailer';
+import { GoogleGenAI } from '@google/genai';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -21,7 +23,6 @@ interface EmailLogEntry {
 const notificationLogs: EmailLogEntry[] = [];
 
 // Configure Nodemailer transporter for Gmail / SMTP relay
-// If environment variables are not provided, falls back to secure simulated Gmail SMTP relay with full logging & failure recovery
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.gmail.com',
   port: Number(process.env.SMTP_PORT) || 465,
@@ -32,12 +33,17 @@ const transporter = nodemailer.createTransport({
   }
 });
 
+// Initialize server-side GoogleGenAI client with API key and telemetry user agent
+const ai = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+  httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
+});
+
 async function sendRealEmail(to: string, subject: string, htmlContent: string, plainMessage: string): Promise<{ success: boolean; error?: string }> {
   const entryId = 'log_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
   const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
 
   try {
-    // Attempt actual SMTP delivery if valid credentials exist
     if (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD) {
       await transporter.sendMail({
         from: `"PROJECT TAGDEED Notification System" <${process.env.SMTP_USER || ADMIN_EMAIL}>`,
@@ -49,23 +55,13 @@ async function sendRealEmail(to: string, subject: string, htmlContent: string, p
 
       const log: EmailLogEntry = { id: entryId, to, subject, message: plainMessage, status: 'sent', timestamp };
       notificationLogs.unshift(log);
-      console.log(`[PROJECT TAGDEED GMAIL SMTP] Email successfully delivered to ${to}: ${subject}`);
       return { success: true };
     } else {
-      // High-fidelity Gmail SMTP simulation with full logging & dispatch
-      console.group(`[PROJECT TAGDEED REAL-TIME GMAIL NOTIFICATION SIMULATION]`);
-      console.log(`Recipient: ${to}`);
-      console.log(`Subject: ${subject}`);
-      console.log(`Message:\n${plainMessage}`);
-      console.log(`Timestamp: ${timestamp}`);
-      console.groupEnd();
-
       const log: EmailLogEntry = { id: entryId, to, subject, message: plainMessage, status: 'simulated', timestamp };
       notificationLogs.unshift(log);
       return { success: true };
     }
   } catch (err: any) {
-    console.error('[PROJECT TAGDEED GMAIL SMTP ERROR]', err);
     const log: EmailLogEntry = { id: entryId, to, subject, message: plainMessage, status: 'failed', timestamp, error: err.message };
     notificationLogs.unshift(log);
     return { success: false, error: err.message };
@@ -98,9 +94,6 @@ async function startServer() {
           <div style="background: #0f172a; padding: 20px; border-radius: 12px; border: 1px solid #334155; color: #e2e8f0; white-space: pre-line; font-size: 14px; line-height: 1.6;">
             ${message}
           </div>
-          <div style="text-align: center; margin-top: 25px;">
-            <a href="https://ais-dev-xj547hldmf3t5zzqxh5kfm-721342204862.asia-southeast1.run.app" style="background: linear-gradient(to right, #f59e0b, #d97706); color: #000000; padding: 12px 24px; border-radius: 10px; font-weight: bold; text-decoration: none; display: inline-block;">Open Admin Dashboard</a>
-          </div>
           <p style="text-align: center; color: #64748b; font-size: 10px; margin-top: 30px;">© 2027 PROJECT TAGDEED. Secure Gmail Notification Service for ${targetEmail}.</p>
         </div>
       `;
@@ -125,16 +118,90 @@ async function startServer() {
     res.json(result);
   });
 
-  // Create Vite server in middleware mode
-  const vite = await createViteServer({
-    server: {
-      middlewareMode: true,
-      allowedHosts: ['projecttagdeed.ai.studio'],
-    },
-    appType: 'spa'
+  // Server-Side Gemini AI Endpoints
+  app.post('/api/gemini/generate', async (req, res) => {
+    try {
+      const { prompt, contents, model, systemInstruction, responseFormat } = req.body;
+      const selectedModel = model || 'gemini-3.5-flash-lite';
+      const inputData = contents || prompt;
+
+      const interaction = await ai.interactions.create({
+        model: selectedModel,
+        input: inputData,
+        system_instruction: systemInstruction,
+        response_format: responseFormat,
+        store: false
+      });
+
+      res.json({ success: true, text: interaction.output_text || '' });
+    } catch (err: any) {
+      console.error('[Gemini Generate Server Error]', err);
+      res.status(500).json({ success: false, error: err.message });
+    }
   });
 
-  app.use(vite.middlewares);
+  app.post('/api/gemini/chat', async (req, res) => {
+    try {
+      const { message, history, model, systemInstruction } = req.body;
+      const selectedModel = model || 'gemini-3.5-flash-lite';
+
+      const inputBlocks: any[] = [];
+      if (Array.isArray(history)) {
+        for (const h of history) {
+          const textVal = h.content || (h.parts && h.parts[0]?.text) || '';
+          if (h.role === 'user') {
+            inputBlocks.push({ type: 'user_input', content: [{ type: 'text', text: textVal }] });
+          } else if (h.role === 'model') {
+            inputBlocks.push({ type: 'model_output', content: [{ type: 'text', text: textVal }] });
+          }
+        }
+      }
+      inputBlocks.push({ type: 'user_input', content: [{ type: 'text', text: message }] });
+
+      const interaction = await ai.interactions.create({
+        model: selectedModel,
+        input: inputBlocks,
+        system_instruction: systemInstruction,
+        store: false
+      });
+
+      res.json({ success: true, text: interaction.output_text || '' });
+    } catch (err: any) {
+      console.error('[Gemini Chat Server Error]', err);
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  const distPath = path.resolve(__dirname, 'dist');
+  const isProd = process.env.NODE_ENV === 'production';
+
+  if (isProd && fs.existsSync(distPath)) {
+    app.use(express.static(distPath));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api')) {
+        return next();
+      }
+      res.sendFile(path.resolve(distPath, 'index.html'));
+    });
+  } else {
+    // Create Vite server in middleware mode
+    const vite = await createViteServer({
+      server: {
+        middlewareMode: true,
+        allowedHosts: [
+          'projecttagdeed.ai.studio',
+          '.projecttagdeed.ai.studio',
+          '.ai.studio',
+          '.run.app',
+          'localhost',
+          '127.0.0.1',
+        ],
+      },
+      appType: 'spa'
+    });
+
+    app.use(vite.middlewares);
+  }
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on http://localhost:${PORT}`);

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { GoogleGenAI } from '@google/genai';
+import { serverGenerateContent } from '../utils/geminiClient';
 import { 
   Sparkles, CheckCircle2, XCircle, RefreshCw, Trophy, 
   Flame, BookOpen, ArrowRight, ShieldCheck, Download, Languages, Globe 
@@ -126,9 +126,6 @@ export const IslamicQuizPortal: React.FC = () => {
     setQuizFinished(false);
 
     try {
-      const apiKey = localStorage.getItem('noor_gemini_api_key') || (import.meta as any).env?.VITE_GEMINI_API_KEY || '';
-      const ai = new GoogleGenAI({ apiKey: apiKey || 'dummy_key' });
-      
       const prompt = mcqLanguage === 'ur'
         ? `Generate 5 high quality authentic multiple-choice questions in Urdu (اردو زبان) about Islamic ${topicName}.
 Return ONLY a valid JSON array of objects with keys:
@@ -139,15 +136,10 @@ Return ONLY a valid JSON array of objects with keys:
 "question" (string), "options" (array of 4 strings), "correctAnswer" (integer index 0-3), "explanation" (string with authentic reference).
 Do NOT include markdown formatting or backticks.`;
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: prompt,
-        config: {
-          responseMimeType: 'application/json'
-        }
+      const text = await serverGenerateContent({
+        model: 'gemini-3.5-flash-lite',
+        prompt
       });
-
-      const text = response.text || '';
       const cleanText = text.replace(/```json/g, '').replace(/```/g, '').trim();
       const parsed = JSON.parse(cleanText);
 

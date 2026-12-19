@@ -45,7 +45,8 @@ export type PortalId =
   | 'quran-video-portal'
   | 'islamic-knowledge-hub'
   | 'islamic-media-collection'
-  | 'islamic-digital-world';
+  | 'islamic-digital-world'
+  | 'tajdeed-ai';
 
 export const ALL_PORTAL_IDS: PortalId[] = [
   'intro-gate',
@@ -94,7 +95,8 @@ export const ALL_PORTAL_IDS: PortalId[] = [
   'quran-video-portal',
   'islamic-knowledge-hub',
   'islamic-media-collection',
-  'islamic-digital-world'
+  'islamic-digital-world',
+  'tajdeed-ai'
 ];
 
 export interface IslamicDailyQuote {

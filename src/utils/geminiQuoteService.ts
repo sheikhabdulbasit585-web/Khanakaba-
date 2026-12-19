@@ -1,4 +1,4 @@
-import { GoogleGenAI } from '@google/genai';
+import { serverGenerateContent } from './geminiClient';
 import { IslamicDailyQuote } from '../types';
 import { CURATED_ISLAMIC_QUOTES } from '../data/islamicQuoteData';
 
@@ -22,13 +22,6 @@ export const fetchIslamicQuoteFromGemini = async (options: GenerateQuoteOptions 
     'Charity and Helping the Needy'
   ];
   const chosenTheme = options.theme || themes[Math.floor(Math.random() * themes.length)];
-
-  // Read API key from localStorage or Vite environment variable
-  const apiKey = (typeof window !== 'undefined' ? localStorage.getItem('noor_gemini_api_key') : '') || 
-    (import.meta as any).env?.VITE_GEMINI_API_KEY || 
-    '';
-
-  const ai = new GoogleGenAI({ apiKey: apiKey || 'dummy_key' });
 
   const prompt = `
 You are a respected, authentic Islamic scholar.
@@ -54,12 +47,10 @@ Schema:
 }
 `;
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-4-hydrogen',
-    contents: prompt
+  const rawText = await serverGenerateContent({
+    model: 'gemini-3.5-flash-lite',
+    prompt
   });
-
-  const rawText = response.text || '';
   
   // Clean markdown fences if any
   const cleaned = rawText

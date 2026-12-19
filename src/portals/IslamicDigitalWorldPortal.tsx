@@ -6,7 +6,7 @@ import {
   Compass, Calendar, Calculator, Smartphone, History, Podcast, 
   User, FileText, Send, Star, Home
 } from 'lucide-react';
-import { GoogleGenAI } from '@google/genai';
+import { serverGenerateContent } from '../utils/geminiClient';
 
 interface IslamicDigitalWorldPortalProps {
   setCurrentPortal: (portal: PortalId) => void;
@@ -206,14 +206,12 @@ export const IslamicDigitalWorldPortal: React.FC<IslamicDigitalWorldPortalProps>
     if (!aiQuestion.trim()) return;
     setIsAiLoading(true);
     try {
-      const apiKey = localStorage.getItem('gemini_api_key') || 'dummy_key';
-      const ai = new GoogleGenAI({ apiKey });
       const prompt = `Provide a respectful, concise Islamic educational answer with authentic Quran or Hadith references for: "${aiQuestion}". Always add "Allah knows best." at the end.`;
-      const res = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt
+      const res = await serverGenerateContent({
+        model: 'gemini-3.5-flash-lite',
+        prompt
       });
-      setAiAnswer(res.text || 'Allah knows best. Please consult qualified local scholars for specific legal rulings.');
+      setAiAnswer(res || 'Allah knows best. Please consult qualified local scholars for specific legal rulings.');
     } catch (e) {
       setAiAnswer(`Regarding "${aiQuestion}": Islam encourages seeking authentic knowledge from the Holy Quran and Sunnah with sincerity. Allah knows best.`);
     } finally {

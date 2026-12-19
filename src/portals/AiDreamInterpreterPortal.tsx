@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { GoogleGenAI } from '@google/genai';
+import { serverGenerateContent } from '../utils/geminiClient';
 import { Sparkles, Moon, Send, Shield, BookOpen, Copy, Check, Star, RefreshCw, Trash2, Edit3, Wand2, Bookmark, User, Clock, MessageSquare, Home } from 'lucide-react';
 import { PortalId } from '../types';
 import { sendEmailNotification } from '../utils/emailService';
@@ -71,9 +71,6 @@ export const AiDreamInterpreterPortal: React.FC<AiDreamInterpreterPortalProps> =
     setAgentLoading(true);
 
     try {
-      const apiKey = localStorage.getItem('noor_gemini_api_key') || import.meta.env.VITE_GEMINI_API_KEY || '';
-      const ai = new GoogleGenAI({ apiKey: apiKey || 'dummy_key' });
-
       const prompt = `You are an expert Islamic Dream Interpretation Agent trained in classical scholarship (Imam Ibn Sirin).
 User's message: "${userText}"
 STRICT RULES:
@@ -81,13 +78,12 @@ STRICT RULES:
 2. Remind the user that dreams are subjective and not definitive decrees.
 3. Always conclude with: "Allah knows best."`;
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt
+      const reply = await serverGenerateContent({
+        model: 'gemini-3.5-flash-lite',
+        prompt
       });
 
-      const reply = response.text || "May Allah grant you true glad tidings. Allah knows best.";
-      setMessages(prev => [...prev, { role: 'assistant', text: reply, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }]);
+      setMessages(prev => [...prev, { role: 'assistant', text: reply || "May Allah grant you true glad tidings. Allah knows best.", time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }]);
     } catch (err) {
       setTimeout(() => {
         setMessages(prev => [...prev, {
@@ -107,9 +103,6 @@ STRICT RULES:
 
     setDreamLoading(true);
     try {
-      const apiKey = localStorage.getItem('noor_gemini_api_key') || import.meta.env.VITE_GEMINI_API_KEY || '';
-      const ai = new GoogleGenAI({ apiKey: apiKey || 'dummy_key' });
-
       const systemPrompt = `You are an expert Islamic Dream Interpretation (Ta'bir al-Ru'ya) advisor for PROJECT TAGDEED, trained in classical Islamic scholarship principles (Imam Ibn Sirin). 
 STRICT RULES:
 1. Interpret the dream respectfully, highlighting potential spiritual symbols.
@@ -118,12 +111,12 @@ STRICT RULES:
 Category: ${dreamCategory}.
 Dream: ${dreamInput}`;
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: systemPrompt
+      const text = await serverGenerateContent({
+        model: 'gemini-3.5-flash-lite',
+        prompt: systemPrompt
       });
 
-      const reply = (response.text || "May Allah grant you true glad tidings.") + "\n\nAllah knows best.";
+      const reply = (text || "May Allah grant you true glad tidings.") + "\n\nAllah knows best.";
       setInterpretation(reply);
 
       // Save to journal
